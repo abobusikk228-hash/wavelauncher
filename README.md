@@ -40,6 +40,8 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 
 **Invite a friend** on the page of an instance makes a code. It holds the game version, the loader, the enabled mods, resource packs and shaders in the same versions and the server address. Send it in any messenger.
 
+![Invite a friend](docs/invite.png)
+
 Your friend opens Wavelauncher, presses **Join a friend by code** and pastes the whole message. The launcher installs the same instance, starts the game and joins the server.
 
 - **The server has to be reachable for your friend.** Addresses like `192.168.0.5` work only inside one network, for example over Radmin VPN. A single-player world cannot be joined by code.
@@ -52,6 +54,8 @@ The code is not uploaded anywhere, everything is inside it. Anyone who has it ca
 ## Ready skins
 
 **Find a ready one** on the skins page opens the skin catalogs. A skin from there can be put on, saved or changed in the editor.
+
+![Catalog of ready skins](docs/skin-catalog.png)
 
 - **[Ely.by](https://ely.by/skins)**: search by tags in English and Russian.
 - **[LittleSkin](https://littleskin.cn/skinlib)**: a large Chinese catalog with a lot of anime. Names are in Chinese and English, so search with an English word or pick a topic.
