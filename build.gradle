@@ -1,9 +1,24 @@
 plugins { id 'java' }
 
 group = 'wavelauncher'
-version = '1.6.2'
+version = '1.7.0'
 
 repositories { mavenCentral() }
+
+// Дополнение к игре, которое показывает скины: игра бывает и на Java 8
+sourceSets { agent }
+
+tasks.named('compileAgentJava') {
+    options.release = 8
+    options.compilerArgs = ['-Xlint:all,-options']
+}
+
+tasks.register('agentJar', Jar) {
+    from sourceSets.agent.output
+    archiveFileName = 'wave-skins.jar'
+    destinationDirectory = layout.buildDirectory.dir('agent')
+    manifest { attributes 'Premain-Class': 'wave.skins.Agent' }
+}
 
 dependencies {
     implementation 'com.formdev:flatlaf:3.8.1'
@@ -17,8 +32,8 @@ dependencies {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 17
-    options.compilerArgs += ['-Xlint:all,-serial,-this-escape,-processing,-classfile']
+    if (name != 'compileAgentJava') options.release = 17
+    if (name != 'compileAgentJava') options.compilerArgs += ['-Xlint:all,-serial,-this-escape,-processing,-classfile']
 }
 
 // Из одного и того же кода получается один и тот же файл: так сборку может проверить любой.
@@ -28,6 +43,7 @@ tasks.withType(AbstractArchiveTask).configureEach {
 }
 
 processResources {
+    from(tasks.named('agentJar')) { into 'agent' }
     from('LICENSE') { into 'licenses'; rename { 'Wavelauncher.txt' } }
     inputs.property 'version', project.version
     filesMatching('wavelauncher.properties') { expand(version: project.version) }

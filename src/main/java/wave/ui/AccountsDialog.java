@@ -59,7 +59,7 @@ final class AccountsDialog extends JDialog {
         root.add(ready ? Ui.button(ely, null, this::ely) : Ui.main(ely, null, this::ely), "growx 0");
 
         root.add(Ui.title(t("Офлайн")), "gaptop 22");
-        root.add(Ui.text(t("Для одиночной игры и серверов без проверки лицензии. Скин из лаунчера виден только тебе."), Theme.muted), "wmin 0, gaptop 4, gapbottom 10");
+        root.add(Ui.text(t("Для одиночной игры и серверов без проверки лицензии. Скин из лаунчера виден тебе, а как показать его другим, написано на странице скинов."), Theme.muted), "wmin 0, gaptop 4, gapbottom 10");
         JPanel line = Ui.panel("insets 0", "[grow,fill]8[]", "");
         JTextField nick = Ui.field("", t("Ник латиницей"));
         Runnable add = () -> {

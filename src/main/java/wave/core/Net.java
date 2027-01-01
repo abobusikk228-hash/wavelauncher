@@ -48,11 +48,15 @@ public final class Net {
     }
 
     private static HttpURLConnection open(String url, String method, byte[] body, Map<String, String> headers) throws IOException {
+        return open(url, method, body, headers, CONNECT_MS, READ_MS);
+    }
+
+    private static HttpURLConnection open(String url, String method, byte[] body, Map<String, String> headers, int connect, int read) throws IOException {
         String at = modern(url);
         for (int hop = 0; hop < 8; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(at).openConnection();
-            c.setConnectTimeout(CONNECT_MS);
-            c.setReadTimeout(READ_MS);
+            c.setConnectTimeout(connect);
+            c.setReadTimeout(read);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", "Wavelauncher/" + App.VERSION);
             headers.forEach(c::setRequestProperty);
@@ -90,6 +94,15 @@ public final class Net {
     static String send(String url, byte[] body, Map<String, String> headers) throws IOException {
         try (InputStream in = open(url, "POST", body, headers).getInputStream()) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** Один быстрый запрос без повторов: когда ответа ждёт идущая игра. Больше max байт не читает. */
+    static byte[] quick(String url, int max) throws IOException {
+        try (InputStream in = open(url, "GET", null, Map.of(), 4_000, 6_000).getInputStream()) {
+            byte[] b = in.readNBytes(max + 1);
+            if (b.length > max) throw new IOException(t("{0} ответил не так, как ожидалось.", host(url)));
+            return b;
         }
     }
 

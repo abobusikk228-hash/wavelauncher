@@ -99,16 +99,22 @@ public final class GameLauncher {
         return command(in, who, target, version, java, agent(who, in.mc, Json.str(version, "releaseTime", "")), cp, natives, gameAssets, logArg);
     }
 
-    /** Подключает к игре службу, которая отдаёт скин игрока. С лицензией это умеет сама игра. */
+    /** Подключает к игре вход через Ely.by и скины: свой из лаунчера и других игроков. */
     static List<String> agent(Account who, String mc, String released) throws IOException {
-        if (who.ely()) return ElyBy.agent();
-        Path skin = Costume.worn(who);
-        if (skin == null) return List.of();
-        Costume c = Costume.load(who.skin);
-        if (!Skin.old(mc, released)) return SkinServer.agent(who, Skin.png(c.pixels()), c.slim);
-        byte[] old = Skin.old(c.pixels(), c.slim);
-        // 1.3.1 вышла 1 августа 2012
-        return released.compareTo("2012-08-01") < 0 ? SkinServer.proxy(who, old) : SkinServer.agent(who, old, false);
+        List<String> r = new ArrayList<>();
+        if (who.ely()) r.addAll(ElyBy.agent());
+        boolean online = who.ely() || who.microsoft();
+        // До 1.7.6 службу можно поменять только целиком, а с ней пропал бы и вход
+        if (online && released.compareTo("2014-04-09") < 0) return r;
+        Settings s = Settings.get();
+        try {
+            Costume own = !online && Costume.worn(who) != null ? Costume.load(who.skin) : null;
+            if (own != null || s.playerSkins) r.addAll(SkinServer.args(who, own, s.playerSkins ? PlayerSkins.Source.of(s.skinsFirst) : null, mc, released));
+        } catch (IOException e) {
+            // Играть можно и с обычными скинами
+            System.err.println(e);
+        }
+        return r;
     }
 
     /** Перед первым запуском ставит язык лаунчера: сама игра всегда начинает с английского. */

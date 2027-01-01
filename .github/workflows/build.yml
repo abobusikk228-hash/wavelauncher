@@ -62,6 +62,9 @@ jobs:
       - name: Update
         shell: pwsh
         run: ./.github/update.ps1 app/Wavelauncher.exe app/Wavelauncher.jar
+      - name: Skins add-on
+        shell: pwsh
+        run: ./.github/skins.ps1 app/Wavelauncher.jar
       - name: Russian user name
         shell: pwsh
         run: ./.github/names.ps1 app/Wavelauncher.exe

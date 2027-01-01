@@ -212,6 +212,8 @@ class SkinTest {
 
     @Test
     void gameGetsTheSkinOfAnOfflinePlayer() throws Exception {
+        // Чужие скины проверяет PlayerSkinsTest
+        Settings.get().playerSkins = false;
         Account who = Account.offline("Painter");
         assertEquals(List.of(), GameLauncher.agent(who, "1.21.1", "2024-08-08"), "без скина игра запускается как раньше");
         Costume c = new Costume("В игру", Wardrobe.basic());
@@ -222,9 +224,20 @@ class SkinTest {
         assertEquals(c.id, Account.byNick("Painter").skin);
         assertNull(Account.byNick("Other").skin);
 
-        List<String> args = GameLauncher.agent(who, "1.21.1", "2024-08-08");
+        List<String> modern = GameLauncher.agent(who, "1.21.1", "2024-08-08");
+        assertEquals(1, modern.size());
+        assertTrue(modern.get(0).endsWith("," + who.uuid), modern.get(0));
+        String service = modern.get(0).replaceFirst("^.*?\\.jar=", "").replaceFirst(",.*", "");
+        assertTrue(service.startsWith("http://127.0.0.1:"), "служба не должна быть видна другим компьютерам");
+        String[] look = new String(get(service + "/look/painter").body(), StandardCharsets.UTF_8).split("\n");
+        assertEquals("slim", look[1]);
+        assertArrayEquals(Files.readAllBytes(c.png()), get(look[0]).body());
+        assertEquals(204, get(service + "/look/Other").statusCode());
+        assertEquals(404, get(service + "/accounts.json").statusCode());
+
+        // До 1.7.6 игра просит скин по нику, и отвечает ей authlib-injector
+        List<String> args = GameLauncher.agent(who, "1.6.4", "2013-09-19");
         String api = args.get(0).substring(args.get(0).indexOf(".jar=") + 5);
-        assertTrue(api.startsWith("http://127.0.0.1:"), "служба не должна быть видна другим компьютерам");
         String meta = new String(Base64.getDecoder().decode(args.get(args.size() - 1).replaceFirst(".*?=", "")), StandardCharsets.UTF_8);
         String key = Json.str(Json.parse(meta).getAsJsonObject(), "signaturePublickey").replaceAll("-----.*?-----|\\s", "");
         JsonObject profile = Json.parse(new String(get(api + "/sessionserver/session/minecraft/profile/" + who.uuid + "?unsigned=false").body(), StandardCharsets.UTF_8)).getAsJsonObject();
@@ -235,13 +248,13 @@ class SkinTest {
         s.update(Json.str(textures, "value").getBytes(StandardCharsets.UTF_8));
         assertTrue(s.verify(Base64.getDecoder().decode(Json.str(textures, "signature"))), "игра принимает только подписанный скин");
         JsonObject skin = Json.parse(new String(Base64.getDecoder().decode(Json.str(textures, "value")), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("textures").getAsJsonObject("SKIN");
-        assertEquals("slim", Json.str(skin.getAsJsonObject("metadata"), "model"));
-        assertArrayEquals(Files.readAllBytes(c.png()), get(Json.str(skin, "url")).body());
+        assertNull(skin.get("metadata"), "до 1.8 узких рук не было");
+        assertEquals(32, javax.imageio.ImageIO.read(new ByteArrayInputStream(get(Json.str(skin, "url")).body())).getHeight());
         assertEquals(204, get(api + "/sessionserver/session/minecraft/profile/00000000000000000000000000000000").statusCode());
         assertEquals(404, get(api + "/accounts.json").statusCode());
         // Вторая игра рядом получает свой адрес и не меняет скин в первой
-        assertNotEquals(args.get(0), GameLauncher.agent(who, "1.7.10", "2014-05-14").get(0));
-        assertArrayEquals(Files.readAllBytes(c.png()), get(Json.str(skin, "url")).body());
+        assertNotEquals(modern.get(0), GameLauncher.agent(who, "1.21.1", "2024-08-08").get(0));
+        assertArrayEquals(Files.readAllBytes(c.png()), get(look[0]).body());
 
         // Бета спрашивает скин по нику у давно умершего адреса: отвечает служба, а чужие запросы идут дальше
         List<String> beta = GameLauncher.agent(who, "b1.7.3", "2011-07-07");

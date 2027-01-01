@@ -12,6 +12,7 @@ Wavelauncher has no servers of its own. It collects no statistics, sends no tele
 | Modrinth (`modrinth.com`) | searching, installing, checking and updating mods and other content | search text, project IDs and checksums of the mod files in the instance |
 | Microsoft, Xbox Live, `minecraftservices.com` | only if you sign in with Microsoft | the sign-in data; the skin image, if you put on a skin |
 | Ely.by | only if you sign in with Ely.by | login and password once at sign-in, then the sign-in key |
+| Ely.by, TLauncher (`tlauncher.org`), Mojang | while you play, to find the skins of players for whom the server sent none (can be turned off in the settings), and when you press **Who sees my skin** | the nicknames of these players, including yours |
 
 As with any connection, these services see your IP address. Requests from the launcher carry the name and version `Wavelauncher/<version>`. The services process data under their own privacy policies.
 
@@ -33,6 +34,7 @@ The launcher transfers nothing to other networked systems apart from the request
 | Modrinth (`modrinth.com`) | поиск, установка, проверка и обновление модов и другого содержимого | текст поиска, номера проектов и контрольные суммы файлов модов из сборки |
 | Microsoft, Xbox Live, `minecraftservices.com` | только при входе через Microsoft | данные входа; картинка скина, если ты его надеваешь |
 | Ely.by | только при входе через Ely.by | логин и пароль один раз при входе, потом ключ входа |
+| Ely.by, TLauncher (`tlauncher.org`), Mojang | во время игры, чтобы найти скины игроков, о которых сервер ничего не сообщил (выключается в настройках), и по кнопке «Кто видит мой скин» | ники этих игроков, в том числе твой |
 
 Как и при любом соединении, эти службы видят твой IP-адрес. В запросах лаунчер называет себя `Wavelauncher/<версия>`. Данные службы обрабатывают по своим правилам.
 

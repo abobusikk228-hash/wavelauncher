@@ -35,7 +35,7 @@ final class SkinsPage extends JPanel {
         String about = who == null ? t("Собери человечка из готовых вещей или нарисуй сам. Надеть его можно будет, когда появится профиль.")
                 : who.microsoft() ? t("Скин уходит в твою учётную запись Minecraft, и его видят все игроки.")
                 : who.ely() ? t("Скины Ely.by хранятся на их сайте: лаунчер сохранит картинку и откроет страницу загрузки.")
-                : t("Скин офлайн-профиля «{0}» виден на этом компьютере, в одиночной игре. На серверах другие игроки увидят обычный: чтобы видели твой, нужны лицензия или вход через Ely.by.", who.name);
+                : t("Скин офлайн-профиля «{0}» видишь ты: и в одиночной игре, и на серверах. Чтобы его видели другие, положи его туда, где его ищут их лаунчеры.", who.name);
         list.add(Ui.text(about, Theme.muted), "wmin 0, wmax 640, gapbottom 16");
         JPanel bar = Ui.panel("insets 0, gap 8", "", "[]");
         bar.add(Ui.main(t("Собрать скин"), "shirt", () -> edit(new Costume(name(), Wardrobe.random(new Random())), true, false)));
@@ -44,6 +44,7 @@ final class SkinsPage extends JPanel {
             File f = Ui.chooseFile(this, t("Скин"), t("Картинка PNG"), "png");
             if (f != null) open(f.toPath());
         }));
+        bar.add(Ui.button(t("Кто видит мой скин"), "search", () -> new WhoSeesDialog(win).setVisible(true)));
         list.add(bar, "gapbottom 20");
         JPanel cards = new JPanel(new Wrap());
         cards.setOpaque(false);

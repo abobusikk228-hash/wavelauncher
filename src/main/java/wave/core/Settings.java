@@ -32,6 +32,10 @@ public final class Settings {
     public boolean snow = true;
     /** Кисть редактора скинов красит с лёгкой неровностью. */
     public boolean roughBrush = true;
+    /** Показывать в игре скины тех, кого сервер без проверки лицензии прислал без скина. */
+    public boolean playerSkins = true;
+    /** Где искать их сначала: ник бывает занят разными людьми. */
+    public String skinsFirst = PlayerSkins.Source.ELY.name();
     /** Проверять при запуске, не вышла ли новая версия лаунчера. */
     public boolean updates = true;
     /** Версия, которая открывалась в прошлый раз. */

@@ -160,6 +160,42 @@ public final class Skin {
         return new Picture(clean(p, slim), slim);
     }
 
+    /** Чужая картинка в размере, который понимает игра: крупные скины уменьшаются. */
+    static byte[] fit(byte[] png) throws IOException {
+        BufferedImage i;
+        try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(png))) {
+            var readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) throw new IOException(t("Это не картинка или файл повреждён."));
+            var r = readers.next();
+            try {
+                r.setInput(in, true, true);
+                // Размер узнаём до чтения: маленький файл может оказаться огромной картинкой
+                int w = r.getWidth(0), h = r.getHeight(0);
+                if (w < SIZE || w > 1024 || w % SIZE != 0 || h != w && h != w / 2)
+                    throw new IOException(t("Скин должен быть картинкой 64×64 или 64×32 точки, а эта {0}×{1}.", w, h));
+                i = r.read(0);
+            } catch (RuntimeException e) {
+                throw new IOException(t("Это не картинка или файл повреждён."), e);
+            } finally {
+                r.dispose();
+            }
+        }
+        int k = i.getWidth() / SIZE, height = i.getHeight() / k;
+        int[] p = new int[SIZE * SIZE];
+        for (int y = 0; y < height; y++) for (int x = 0; x < SIZE; x++) {
+            int a = 0, r = 0, g = 0, b = 0;
+            for (int c : i.getRGB(x * k, y * k, k, k, null, 0, k)) {
+                int alpha = c >>> 24;
+                a += alpha;
+                r += (c >> 16 & 255) * alpha;
+                g += (c >> 8 & 255) * alpha;
+                b += (c & 255) * alpha;
+            }
+            if (a * 2 >= 255 * k * k || k == 1 && a > 0) p[y * SIZE + x] = a / (k * k) << 24 | r / a << 16 | g / a << 8 | b / a;
+        }
+        return png(p, height);
+    }
+
     /** Тело не бывает прозрачным, а точки вне развёртки игре не нужны. */
     static int[] clean(int[] p, boolean slim) {
         for (int i = 0; i < p.length; i++) {

@@ -124,7 +124,7 @@ public final class MainWindow {
     private void close(boolean again) {
         long playing = sessions.values().stream().filter(Session::running).count();
         boolean later = instances.stream().anyMatch(i -> session(i).running() && Worlds.wantsAfter(i));
-        if (playing > 0 && !Ui.confirm(frame, t("Игра ещё идёт"), t("Если закрыть лаунчер, игра продолжит работать, но журнал и время игры не сохранятся.") + (later ? " " + t("Копии мира после игры тоже не будет.") : "") + (Costume.worn(Account.active()) != null ? " " + t("Скин из лаунчера в ней пропадёт.") : ""), t("Закрыть лаунчер"))) return;
+        if (playing > 0 && !Ui.confirm(frame, t("Игра ещё идёт"), t("Если закрыть лаунчер, игра продолжит работать, но журнал и время игры не сохранятся.") + (later ? " " + t("Копии мира после игры тоже не будет.") : "") + (Costume.worn(Account.active()) != null || Settings.get().playerSkins ? " " + t("Скины игроков в ней перестанут загружаться.") : ""), t("Закрыть лаунчер"))) return;
         if (sessions.values().stream().anyMatch(x -> x.copying) && !Ui.confirm(frame, t("Мир ещё копируется"), t("Если закрыть лаунчер сейчас, эта копия не сохранится."), t("Закрыть лаунчер"))) return;
         if (page instanceof SkinEditor e && !e.leave()) return;
         Settings s = Settings.get();

@@ -90,6 +90,27 @@ final class SettingsPage extends JPanel {
         Fields.row(look, t("Рождественское оформление"), t("Само включается с 1 декабря по 14 января"), winter, "growx 0");
         c.add(look, "gaptop 14");
 
+        JPanel skins = Fields.section(t("Скины игроков"));
+        JPanel where = Ui.panel("insets 0, wrap, gap 0, hidemode 3", "[]", "");
+        JPanel first = Ui.panel("insets 0, wrap, gap 0", "[]", "");
+        first.add(Ui.muted(t("Если ник есть в нескольких местах, брать сначала из:")), "gapbottom 6");
+        Ui.Segments<PlayerSkins.Source> order = new Ui.Segments<>(v -> {
+            s.skinsFirst = v.name();
+            s.save();
+        });
+        for (PlayerSkins.Source v : PlayerSkins.Source.values()) order.option(v, v == PlayerSkins.Source.MOJANG ? t("Лицензия") : v.title);
+        order.set(PlayerSkins.Source.of(s.skinsFirst), false);
+        first.add(order);
+        first.setVisible(s.playerSkins);
+        where.add(Fields.onOff(s.playerSkins, t("Показывать скины из других лаунчеров"), on -> {
+            s.playerSkins = on;
+            s.save();
+            first.setVisible(on);
+        }));
+        where.add(first, "gaptop 8");
+        Fields.row(skins, t("На серверах без лицензии"), t("Лаунчер ищет скины по никам игроков. Действует со следующего запуска игры"), where, "growx 0");
+        c.add(skins, "gaptop 14");
+
         JPanel login = Fields.section(t("Вход через Microsoft"));
         JTextField id = Ui.field(s.clientId, App.CLIENT_ID.isEmpty() ? t("Не задан") : t("Встроенный"));
         Ui.typed(id, 500, () -> {
@@ -123,7 +144,7 @@ final class SettingsPage extends JPanel {
         Fields.row(files, t("Папка лаунчера"), t("Здесь лежат сборки, версии и Java"), dir, "wmax 620");
         c.add(files, "gaptop 14");
 
-        c.add(Ui.text(t("Wavelauncher {0}. Не связан с Mojang, Microsoft и Ely.by и не одобрен ими.", App.VERSION), Theme.muted), "gaptop 18, wmin 0");
+        c.add(Ui.text(t("Wavelauncher {0}. Не связан с Mojang, Microsoft, Ely.by и TLauncher и не одобрен ими.", App.VERSION), Theme.muted), "gaptop 18, wmin 0");
         add(Ui.scroll(c));
     }
 

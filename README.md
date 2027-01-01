@@ -27,11 +27,22 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - creating worlds in the launcher and joining them directly;
 - world backups before and after playing;
 - a skin editor: build a skin from parts, paint it on a 3D figure or open an image;
+- skins of other players on servers that do not check the license, including players on other launchers;
 - winter decorations from December 1 to January 14, which can be turned off;
 - five languages: English, Russian, Ukrainian, German and Spanish;
 - the game log with explanations of common crashes.
 
 ![Skin editor](docs/skin-editor.png)
+
+## Skins of other players
+
+Minecraft takes skins from the server, and a server that does not check the license has none to give. So everyone there looks like the default character, and since 1.20.2 you do not even see your own skin. Other launchers work around this by looking skins up by nickname, each in its own place.
+
+Wavelauncher looks in three places: Ely.by, TLauncher and the licensed accounts of Mojang. Which one comes first is set in **Settings → Player skins**, where the search can also be turned off. A skin sent by the server always wins. No mods are needed, and it works on the versions and loaders the launcher can start.
+
+For others to see **your** skin it has to lie where their launcher looks: on Ely.by or in TLauncher under the same nickname. If the server owner installs [SkinsRestorer](https://modrinth.com/plugin/skinsrestorer), everyone sees all skins whatever launcher they use. The **Who sees my skin** button on the skins page shows what is stored under a nickname in each place.
+
+The launcher has to stay open while you play, otherwise skins stop loading.
 
 ## Updates
 
@@ -95,4 +106,4 @@ There is no telemetry, no advertising and no analytics. Which services the launc
 
 Wavelauncher is free software under the [GNU General Public License, version 3](LICENSE). Bundled components keep their own licenses, see [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Wavelauncher is not affiliated with Mojang, Microsoft, Modrinth or Ely.by. Minecraft is a trademark of Mojang Synergies AB.
+Wavelauncher is not affiliated with Mojang, Microsoft, Modrinth, Ely.by or TLauncher. Minecraft is a trademark of Mojang Synergies AB.

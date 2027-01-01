@@ -10,15 +10,30 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Служба скинов для офлайн-ников. Живёт внутри лаунчера и видна только этому компьютеру:
- * игра спрашивает у неё профиль и получает картинку, подписанную так же, как это делает Mojang.
+ * Служба скинов. Живёт внутри лаунчера и видна только этому компьютеру: игра спрашивает у неё скин по нику
+ * и получает картинку. На своём нике это скин из лаунчера, на остальных тот, что нашёл {@link PlayerSkins}.
  */
 final class SkinServer {
-    private record Player(String id, String name, byte[] png, boolean slim, String hash) {}
+    /** Картинка и ширина рук. */
+    private record Look(byte[] png, boolean slim, String hash) {
+        static Look of(byte[] png, boolean slim) {
+            MessageDigest md = FileUtil.sha1();
+            md.update(png);
+            return new Look(png, slim, FileUtil.hex(md));
+        }
+    }
+
+    /**
+     * Одна запущенная игра. own это скин её игрока, он может быть null; first говорит, где искать чужие,
+     * и null, если их не показываем; old просит картинку для версий до 1.8.
+     */
+    private record Game(String number, String id, String name, Look own, PlayerSkins.Source first, PlayerSkins.Source mine, boolean old, Map<String, String> names) {}
 
     private static SkinServer started;
     /** У каждой запущенной игры свой адрес: скин в ней не меняется, даже если рядом открыли другую. */
-    private final Map<String, Player> games = new ConcurrentHashMap<>();
+    private final Map<String, Game> games = new ConcurrentHashMap<>();
+    /** Чужие картинки, которые уже отдали игре, по их хэшу. */
+    private final Map<String, Look> looks = new ConcurrentHashMap<>();
     private final ServerSocket socket;
     private final KeyPair keys;
 
@@ -36,19 +51,23 @@ final class SkinServer {
         t.start();
     }
 
-    /** Параметры Java, с которыми игра увидит этот скин на игроке. */
-    static synchronized List<String> agent(Account who, byte[] png, boolean slim) throws IOException {
-        if (started == null) started = new SkinServer();
-        return Injector.args(started.add(who, png, slim), started.meta());
-    }
-
     /**
-     * До 1.3 игра брала скин по нику с серверов, которых давно нет, и подпись ей не нужна.
-     * Поэтому служба становится для неё посредником: на запрос скина отвечает сама, остальное передаёт дальше.
+     * Параметры Java, с которыми игра покажет скины. costume это скин игрока из лаунчера или null,
+     * first говорит, где сначала искать чужие, и null, если показываем только свой.
      */
-    static synchronized List<String> proxy(Account who, byte[] png) throws IOException {
+    static synchronized List<String> args(Account who, Costume costume, PlayerSkins.Source first, String mc, String released) throws IOException {
         if (started == null) started = new SkinServer();
-        started.add(who, png, false);
+        boolean old = Skin.old(mc, released);
+        Look own = costume == null ? null : Look.of(old ? Skin.old(costume.pixels(), costume.slim) : Skin.png(costume.pixels()), costume.slim && !old);
+        PlayerSkins.Source mine = who.microsoft() ? PlayerSkins.Source.MOJANG : who.ely() ? PlayerSkins.Source.ELY : first;
+        String number = Integer.toString(started.games.size() + 1);
+        started.games.put(number, new Game(number, who.uuid, who.name, own, first, mine, old, new ConcurrentHashMap<>()));
+        PlayerSkins.forget(who.name);
+        // С 1.7.6 (9 апреля 2014) скин берётся из профиля игрока
+        if (released.compareTo("2014-04-09") >= 0) return List.of(Injector.skins(started.url(number), who.uuid));
+        // Раньше игра просила картинку по нику с серверов, которых давно нет. С 1.3.2 (15 августа 2012) их адреса меняет authlib-injector
+        if (released.compareTo("2012-08-01") >= 0) return Injector.args(started.url(number), started.meta());
+        // А ещё раньше служба становится посредником: на запрос скина отвечает сама, остальное передаёт дальше
         return List.of("-Dhttp.proxyHost=127.0.0.1", "-Dhttp.proxyPort=" + started.socket.getLocalPort());
     }
 
@@ -56,13 +75,15 @@ final class SkinServer {
         return "http://127.0.0.1:" + socket.getLocalPort() + "/" + game;
     }
 
-    private String add(Account who, byte[] png, boolean slim) {
-        MessageDigest md = FileUtil.sha1();
-        md.update(png);
-        String hash = FileUtil.hex(md);
-        String game = Integer.toString(games.size() + 1);
-        games.put(game, new Player(who.uuid, who.name, png, slim, hash));
-        return url(game);
+    /** Скин игрока с этим ником; null, если его нет. */
+    private Look look(Game g, String nick) throws IOException {
+        boolean me = g.name.equalsIgnoreCase(nick);
+        if (me && g.own != null) return g.own;
+        PlayerSkins.Found f = g.first == null ? null : PlayerSkins.find(nick, me ? g.mine : g.first);
+        if (f == null) return null;
+        Look l = g.old ? Look.of(Skin.old(Skin.read(f.png()).pixels(), f.slim()), false) : Look.of(f.png(), f.slim());
+        looks.putIfAbsent(l.hash, l);
+        return l;
     }
 
     private String meta() {
@@ -106,10 +127,11 @@ final class SkinServer {
                 return;
             }
             String[] path = at.getPath().split("/", 3);
-            Player p = path.length > 1 ? games.get(path[1]) : null;
+            Game g = path.length > 1 ? games.get(path[1]) : null;
             String rest = path.length > 2 ? path[2] : "";
-            byte[] png = p != null && rest.equals("textures/" + p.hash) ? p.png : null;
-            String text = png == null && p != null ? answer(p, path[1], first[0], rest, body) : null;
+            Look l = g == null || !rest.startsWith("textures/") ? null : g.own != null && rest.endsWith("/" + g.own.hash) ? g.own : looks.get(rest.substring(9));
+            byte[] png = l == null ? null : l.png;
+            String text = png == null && g != null ? answer(g, first[0], rest, body) : null;
             byte[] out = png != null ? png : text == null ? new byte[0] : text.getBytes(StandardCharsets.UTF_8);
             int code = png != null || text != null && !text.isEmpty() ? 200 : text == null ? 404 : 204;
             reply(s.getOutputStream(), code, png != null ? "image/png" : "application/json; charset=utf-8", first[0].equals("HEAD") ? new byte[0] : out);
@@ -133,10 +155,12 @@ final class SkinServer {
     private void forward(String method, URI at, Map<String, String> headers, byte[] body, OutputStream to) throws IOException {
         var m = OLD.matcher(at.getPath() == null ? "" : at.getPath());
         if (OLD_HOSTS.contains(at.getHost().toLowerCase(Locale.ROOT)) && m.matches()) {
+            // Какая из игр спросила, тут не видно. Почти всегда это та, что открыта последней
             byte[] png = null;
             for (int i = games.size(); i > 0 && png == null; i--) {
-                Player p = games.get(Integer.toString(i));
-                if (p != null && p.name.equalsIgnoreCase(m.group(2))) png = p.png;
+                Game g = games.get(Integer.toString(i));
+                Look l = g == null || !g.old ? null : look(g, m.group(2));
+                if (l != null) png = l.png;
             }
             reply(to, png == null ? 404 : 200, "image/png", png == null ? new byte[0] : png);
             return;
@@ -179,17 +203,31 @@ final class SkinServer {
     }
 
     /** null значит «нет такого», пустая строка «ответить нечего, но всё хорошо». */
-    private String answer(Player p, String game, String method, String path, String body) throws IOException {
+    private String answer(Game g, String method, String path, String body) throws IOException {
         if (path.isEmpty()) return meta();
+        if (path.startsWith("look/")) {
+            Look l = look(g, path.substring(5));
+            return l == null ? "" : url(g.number) + "/textures/" + l.hash + "\n" + (l.slim ? "slim" : "wide") + "\n";
+        }
         String profile = "sessionserver/session/minecraft/profile/";
-        if (path.startsWith(profile)) return path.substring(profile.length()).replace("-", "").equalsIgnoreCase(p.id) ? profile(game, p) : "";
+        if (path.startsWith(profile)) {
+            String id = path.substring(profile.length()).replace("-", "");
+            String name = id.equalsIgnoreCase(g.id) ? g.name : g.names.get(id);
+            Look l = name == null ? null : look(g, name);
+            return l == null ? "" : profile(g, id, name, l);
+        }
         if (path.equals("sessionserver/session/minecraft/join")) return "";
         if (path.equals("api/profiles/minecraft") && method.equals("POST")) {
             JsonArray r = new JsonArray();
-            for (JsonElement n : Json.parse(body).getAsJsonArray()) if (p.name.equalsIgnoreCase(n.getAsString())) {
+            for (JsonElement n : Json.parse(body).getAsJsonArray()) {
+                String name = n.getAsString();
+                boolean me = g.name.equalsIgnoreCase(name);
+                if (look(g, name) == null) continue;
+                String id = me ? g.id : Account.offline(name).uuid;
+                g.names.put(id, name);
                 JsonObject o = new JsonObject();
-                o.addProperty("id", p.id);
-                o.addProperty("name", p.name);
+                o.addProperty("id", id);
+                o.addProperty("name", me ? g.name : name);
                 r.add(o);
             }
             return r.toString();
@@ -197,17 +235,17 @@ final class SkinServer {
         return null;
     }
 
-    private String profile(String game, Player p) throws IOException {
+    private String profile(Game g, String id, String name, Look l) throws IOException {
         Map<String, Object> skin = new LinkedHashMap<>();
-        skin.put("url", url(game) + "/textures/" + p.hash);
-        if (p.slim) skin.put("metadata", Map.of("model", "slim"));
+        skin.put("url", url(g.number) + "/textures/" + l.hash);
+        if (l.slim) skin.put("metadata", Map.of("model", "slim"));
         Map<String, Object> textures = new LinkedHashMap<>();
         textures.put("timestamp", System.currentTimeMillis());
-        textures.put("profileId", p.id);
-        textures.put("profileName", p.name);
+        textures.put("profileId", id);
+        textures.put("profileName", name);
         textures.put("textures", Map.of("SKIN", skin));
         String value = Base64.getEncoder().encodeToString(new Gson().toJson(textures).getBytes(StandardCharsets.UTF_8));
-        return new Gson().toJson(Map.of("id", p.id, "name", p.name, "properties", List.of(Map.of("name", "textures", "value", value, "signature", sign(value)))));
+        return new Gson().toJson(Map.of("id", id, "name", name, "properties", List.of(Map.of("name", "textures", "value", value, "signature", sign(value)))));
     }
 
     private String sign(String value) throws IOException {
