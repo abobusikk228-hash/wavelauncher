@@ -8,7 +8,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
-/** Новая сборка: с нуля, готовая с Modrinth или из файла. */
+/** Новая сборка: с нуля, готовая с Modrinth, из файла или по коду друга. */
 final class NewInstanceDialog extends JDialog {
     private final MainWindow win;
     private final JPanel body = new JPanel(new BorderLayout());
@@ -22,9 +22,12 @@ final class NewInstanceDialog extends JDialog {
                 dispose();
                 java.io.File f = Ui.chooseFile(win.frame, t("Файл сборки"), t("Сборки (.mrpack)"), "mrpack");
                 if (f != null) win.importPack(f.toPath());
+            } else if (k == 3) {
+                dispose();
+                win.openJoin();
             } else show(k);
         });
-        kind.option(0, t("С нуля")).option(1, t("Готовая с Modrinth")).option(2, t("Из файла .mrpack"));
+        kind.option(0, t("С нуля")).option(1, t("Готовая с Modrinth")).option(2, t("Из файла .mrpack")).option(3, t("По коду друга"));
         p.add(kind, "growx 0");
         body.setOpaque(false);
         p.add(body);

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LangTest {
     private static final Pattern RU = Pattern.compile("[А-Яа-яЁё]");
     /** Русские буквы здесь нужны самой программе, а не человеку. */
-    private static final Set<String> LOGIC = Set.of("Diagnosis.java", "FileUtil.java", "Lang.java");
+    private static final Set<String> LOGIC = Set.of("Diagnosis.java", "FileUtil.java", "Lang.java", "SkinCatalog.java");
     private static final Map<String, String> keys = new LinkedHashMap<>();
     private static final List<String> bare = new ArrayList<>();
 

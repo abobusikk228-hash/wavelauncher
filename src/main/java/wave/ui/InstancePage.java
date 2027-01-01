@@ -45,12 +45,13 @@ final class InstancePage extends JPanel {
         head.add(icon, "spany 4, aligny center");
         head.add(name, "wmin 0");
         JPanel tools = Ui.panel("insets 0, gap 2", "", "");
+        tools.add(Ui.button(t("Позвать друга"), "friends", () -> new InviteDialog(win, instance).setVisible(true)), "gapright 6");
         tools.add(Ui.iconButton("folder", t("Открыть папку сборки"), () -> Ui.open(instance.game())));
         Ui.Btn more = Ui.iconButton("more", t("Ещё"), null);
         more.addActionListener(e -> menu().show(more, more.getWidth() - 220, more.getHeight() + 4));
         tools.add(more);
         head.add(tools, "right, top, wrap");
-        head.add(meta, "wmin 0, wrap");
+        head.add(meta, "wmin 0, spanx 2, wrap");
         head.add(status, "wmin 0, spanx 2, wrap");
         head.add(new JLabel(), "");
         head.add(play, "right, bottom");

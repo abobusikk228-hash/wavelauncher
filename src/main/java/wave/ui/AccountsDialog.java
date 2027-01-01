@@ -78,12 +78,7 @@ final class AccountsDialog extends JDialog {
     }
 
     private void resize() {
-        root.revalidate();
-        pack();
-        // Высота абзацев известна только после первой раскладки, а посчитанная до неё запомнилась
-        Ui.forget(root);
-        pack();
-        repaint();
+        Ui.fit(this);
     }
 
     private interface Change {

@@ -27,7 +27,16 @@ final class Nbt {
     private Nbt() {}
 
     static Map<String, Object> read(Path file) throws IOException {
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file))))) {
+        return read(new GZIPInputStream(Files.newInputStream(file)));
+    }
+
+    /** Несжатый файл: так игра хранит список серверов. */
+    static Map<String, Object> plain(Path file) throws IOException {
+        return read(Files.newInputStream(file));
+    }
+
+    private static Map<String, Object> read(InputStream from) throws IOException {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(from))) {
             if (in.readByte() != 10) throw new IOException(t("не NBT"));
             text(in);
             return map(in, 0);
@@ -36,7 +45,16 @@ final class Nbt {
 
     static void write(Path file, Map<String, Object> root) throws IOException {
         Files.createDirectories(file.toAbsolutePath().getParent());
-        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(file))))) {
+        write(new GZIPOutputStream(Files.newOutputStream(file)), root);
+    }
+
+    static void writePlain(Path file, Map<String, Object> root) throws IOException {
+        Files.createDirectories(file.toAbsolutePath().getParent());
+        write(Files.newOutputStream(file), root);
+    }
+
+    private static void write(OutputStream to, Map<String, Object> root) throws IOException {
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(to))) {
             out.writeByte(10);
             out.writeUTF("");
             value(out, root);

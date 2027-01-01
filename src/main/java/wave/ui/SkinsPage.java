@@ -7,7 +7,6 @@ import wave.core.*;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.*;
@@ -16,7 +15,6 @@ import java.util.List;
 
 /** Все скины: собрать, нарисовать, открыть из файла и надеть. */
 final class SkinsPage extends JPanel {
-    private static final int CARD = 168;
     private final MainWindow win;
     private final Ui.Column list = new Ui.Column("insets 22 28 28 24, wrap, gap 0");
 
@@ -37,24 +35,24 @@ final class SkinsPage extends JPanel {
                 : who.ely() ? t("Скины Ely.by хранятся на их сайте: лаунчер сохранит картинку и откроет страницу загрузки.")
                 : t("Скин офлайн-профиля «{0}» видишь ты: и в одиночной игре, и на серверах. Чтобы его видели другие, положи его туда, где его ищут их лаунчеры.", who.name);
         list.add(Ui.text(about, Theme.muted), "wmin 0, wmax 640, gapbottom 16");
-        JPanel bar = Ui.panel("insets 0, gap 8", "", "[]");
+        JPanel bar = new JPanel(new Ui.Flow(8));
+        bar.setOpaque(false);
         bar.add(Ui.main(t("Собрать скин"), "shirt", () -> edit(new Costume(name(), Wardrobe.random(new Random())), true, false)));
+        bar.add(Ui.button(t("Найти готовый"), "search", win::openCatalog));
         bar.add(Ui.button(t("Нарисовать"), "pencil", () -> edit(new Costume(name(), Wardrobe.basic()), true, true)));
         bar.add(Ui.button(t("Открыть картинку"), "folder", () -> {
             File f = Ui.chooseFile(this, t("Скин"), t("Картинка PNG"), "png");
-            if (f != null) open(f.toPath());
+            if (f != null) win.openPicture(f.toPath());
         }));
-        bar.add(Ui.button(t("Кто видит мой скин"), "search", () -> new WhoSeesDialog(win).setVisible(true)));
-        list.add(bar, "gapbottom 20");
-        JPanel cards = new JPanel(new Wrap());
-        cards.setOpaque(false);
+        bar.add(Ui.button(t("Кто видит мой скин"), "friends", () -> new WhoSeesDialog(win).setVisible(true)));
+        list.add(bar, "wmin 0, gapbottom 20");
+        JPanel cards = new SkinCards();
         list.add(cards, "wmin 0");
         Ui.bg(Costume::all, all -> {
             for (Costume c : all) cards.add(card(c, who));
             if (all.isEmpty()) {
                 list.add(Ui.muted(t("Или возьми готового и переделай под себя:")), "wmin 0, gapbottom 10");
-                JPanel ready = new JPanel(new Wrap());
-                ready.setOpaque(false);
+                JPanel ready = new SkinCards();
                 Random r = new Random();
                 for (int i = 0; i < 6; i++) ready.add(starter(Wardrobe.random(r)));
                 list.add(ready, "wmin 0");
@@ -66,7 +64,8 @@ final class SkinsPage extends JPanel {
         list.repaint();
     }
 
-    private static String name() {
+    /** Свободное имя для нового скина. */
+    static String name() {
         Set<String> used = new HashSet<>();
         for (Costume c : Costume.all()) used.add(c.name);
         for (int i = 1; ; i++) {
@@ -77,10 +76,6 @@ final class SkinsPage extends JPanel {
 
     private void edit(Costume c, boolean fresh, boolean draw) {
         win.openSkin(c, fresh, draw);
-    }
-
-    void open(Path file) {
-        Ui.bg(() -> Costume.of(file.getFileName().toString().replaceFirst("(?i)\\.png$", ""), Files.readAllBytes(file)), c -> edit(c, true, false), t -> win.toast(Ui.reason(t), true));
     }
 
     private JComponent card(Costume c, Account who) {
@@ -97,7 +92,7 @@ final class SkinsPage extends JPanel {
                 g2.dispose();
             }
         };
-        p.add(figure(c, t("Изменить"), t("Изменить скин «{0}»", c.name), () -> edit(c, false, false)), "w " + (CARD - 20) + "!, h 176!");
+        p.add(figure(c, t("Изменить"), t("Изменить скин «{0}»", c.name), () -> edit(c, false, false)), SkinCards.figureSize());
         JLabel n = Ui.label(c.name, Theme.bold(13.5f), Theme.text);
         n.setHorizontalAlignment(SwingConstants.CENTER);
         p.add(n, "wmin 0, gaptop 6, gapbottom 8");
@@ -114,38 +109,12 @@ final class SkinsPage extends JPanel {
     private JComponent starter(Map<Wardrobe.Slot, Wardrobe.Pick> picks) {
         Costume c = new Costume("", picks);
         Ui.Card p = new Ui.Card("insets 6 10 6 10", "[grow,fill]", "[]");
-        p.add(figure(c, t("Взять этого"), t("Взять этого"), () -> edit(new Costume(name(), picks), true, false)), "w " + (CARD - 20) + "!, h 176!");
+        p.add(figure(c, t("Взять этого"), t("Взять этого"), () -> edit(new Costume(name(), picks), true, false)), SkinCards.figureSize());
         return p;
     }
 
-    /** Кнопка с человечком: картинка рисуется в фоне. */
     private JButton figure(Costume c, String tip, String name, Runnable action) {
-        BufferedImage[] image = new BufferedImage[1];
-        JButton b = new JButton() {
-            @Override protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                Theme.smooth(g2);
-                if (getModel().isRollover() || Ui.ring(this)) {
-                    g2.setColor(Theme.mix(Theme.surface, Theme.text, .08));
-                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                }
-                if (image[0] != null) g2.drawImage(image[0], 0, 0, getWidth(), getHeight(), null);
-                g2.dispose();
-            }
-        };
-        b.setBorder(null);
-        b.setContentAreaFilled(false);
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.setToolTipText(tip);
-        b.getAccessibleContext().setAccessibleName(name);
-        b.addActionListener(e -> action.run());
-        double k = win.frame.getGraphicsConfiguration() == null ? 1 : win.frame.getGraphicsConfiguration().getDefaultTransform().getScaleX();
-        Ui.bg(() -> Figure.render(c.pixels(), c.slim, new Figure.Look(), (int) ((CARD - 20) * k), (int) (176 * k)), i -> {
-            image[0] = i;
-            b.repaint();
-        }, Throwable::printStackTrace);
-        return b;
+        return SkinCards.figure(win, () -> new Skin.Picture(c.pixels(), c.slim), tip, name, action);
     }
 
     private JPopupMenu menu(Costume c, boolean on) {
@@ -249,41 +218,5 @@ final class SkinsPage extends JPanel {
 
     void refresh() {
         fill();
-    }
-
-    /** Карточки одной ширины, сколько поместится в строку. */
-    private static final class Wrap implements LayoutManager {
-        private static final int GAP = 12;
-
-        private int columns(Container c) {
-            int w = c.getWidth() > 0 ? c.getWidth() : c.getParent() != null && c.getParent().getWidth() > 0 ? c.getParent().getWidth() - 52 : 600;
-            return Math.max(1, (w + GAP) / (CARD + GAP));
-        }
-
-        private int height(Container c) {
-            int h = 0;
-            for (Component x : c.getComponents()) h = Math.max(h, x.getPreferredSize().height);
-            return h;
-        }
-
-        @Override public Dimension preferredLayoutSize(Container c) {
-            int n = c.getComponentCount(), k = columns(c), rows = (n + k - 1) / k;
-            return new Dimension(CARD, rows == 0 ? 0 : rows * (height(c) + GAP) - GAP);
-        }
-
-        @Override public Dimension minimumLayoutSize(Container c) {
-            return new Dimension(CARD, preferredLayoutSize(c).height);
-        }
-
-        @Override public void layoutContainer(Container c) {
-            int k = columns(c), h = height(c);
-            for (int i = 0; i < c.getComponentCount(); i++) c.getComponent(i).setBounds(i % k * (CARD + GAP), i / k * (h + GAP), CARD, h);
-            // Высота зависит от ширины: если строк стало больше, просим место заново
-            if (c.getHeight() != preferredLayoutSize(c).height) SwingUtilities.invokeLater(c::revalidate);
-        }
-
-        @Override public void addLayoutComponent(String n, Component c) {}
-
-        @Override public void removeLayoutComponent(Component c) {}
     }
 }

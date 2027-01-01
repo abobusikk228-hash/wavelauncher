@@ -127,6 +127,8 @@ final class ContentTab extends JPanel {
         int at = scroll.getVerticalScrollBar().getValue();
         rows.removeAll();
         String q = search.getText().strip().toLowerCase(Locale.ROOT);
+        List<String> asked = kind == Content.Kind.MODS && q.isEmpty() ? in.asked() : List.of();
+        if (!asked.isEmpty()) rows.add(asked(asked));
         if (!conflicts.isEmpty() && q.isEmpty() && !items.isEmpty()) rows.add(warning());
         for (Content.Item i : items)
             if (q.isEmpty() || i.title().toLowerCase(Locale.ROOT).contains(q) || i.file().getFileName().toString().toLowerCase(Locale.ROOT).contains(q)) rows.add(row(i));
@@ -146,6 +148,14 @@ final class ContentTab extends JPanel {
         rows.revalidate();
         rows.repaint();
         SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(at));
+    }
+
+    /** Сборка поставлена по приглашению, а этих файлов в нём не было. */
+    private JComponent asked(List<String> names) {
+        Ui.Card c = new Ui.Card("insets 12 16 12 12", "[grow,fill]", "[]");
+        c.fill = Theme.mix(Theme.surface, Theme.warn, .16);
+        c.add(Ui.text(t("Попроси у друга файлы, которых нет на Modrinth, и перетащи их в это окно: {0}. Без них сервер может не пустить.", JoinDialog.names(names)), Theme.text), "wmin 0");
+        return c;
     }
 
     private JComponent warning() {

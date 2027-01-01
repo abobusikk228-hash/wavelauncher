@@ -66,6 +66,9 @@ final class WelcomePage extends JPanel {
         }));
         two.add(Ui.button(t("Войти в аккаунт"), null, win::openAccounts));
         sea.add(two, "gaptop 8");
+        sea.add(Ui.button(t("Зайти к другу по коду"), "friends", () -> {
+            if (account.getAsBoolean()) win.openJoin();
+        }), "gaptop 8");
         add(sea);
         Ui.bg(Versions::latestRelease, v -> {
             latest[0] = v;

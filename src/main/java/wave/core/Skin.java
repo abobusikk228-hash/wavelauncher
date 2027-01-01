@@ -160,6 +160,12 @@ public final class Skin {
         return new Picture(clean(p, slim), slim);
     }
 
+    /** Чужая картинка любого размера. slim: о тонких руках сказано отдельно, по самой картинке их видно не всегда. */
+    public static Picture read(byte[] png, boolean slim) throws IOException {
+        Picture p = read(fit(png));
+        return slim && !p.slim ? new Picture(clean(p.pixels, true), true) : p;
+    }
+
     /** Чужая картинка в размере, который понимает игра: крупные скины уменьшаются. */
     static byte[] fit(byte[] png) throws IOException {
         BufferedImage i;

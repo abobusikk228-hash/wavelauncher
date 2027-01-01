@@ -17,6 +17,8 @@ public final class Costume {
     public String id, name;
     public boolean slim;
     public long changed;
+    /** Откуда скин взят, если не сделан здесь: так из каталога он не сохраняется дважды. */
+    public String origin;
     public Map<Slot, Pick> picks = new EnumMap<>(Slot.class);
     /** Открытая из файла картинка; null, если человечек собран с нуля. */
     private String picture;
@@ -34,7 +36,10 @@ public final class Costume {
     }
 
     public static Costume of(String name, byte[] png) throws IOException {
-        Skin.Picture p = Skin.read(png);
+        return of(name, Skin.read(png, false));
+    }
+
+    public static Costume of(String name, Skin.Picture p) throws IOException {
         Costume c = new Costume(name, Map.of());
         c.picture = Base64.getEncoder().encodeToString(Skin.png(p.pixels()));
         c.slim = c.pictureSlim = p.slim();
@@ -221,6 +226,15 @@ public final class Costume {
         c.pictureSlim = pictureSlim;
         c.under = under;
         c.restore(state());
+        c.save();
+        return c;
+    }
+
+    /** Сохраняет готовый скин к своим; если он там уже есть, отдаёт сохранённый. */
+    public static Costume keep(String origin, String name, Skin.Picture p) throws IOException {
+        for (Costume c : all()) if (origin.equals(c.origin)) return c;
+        Costume c = of(name, p);
+        c.origin = origin;
         c.save();
         return c;
     }

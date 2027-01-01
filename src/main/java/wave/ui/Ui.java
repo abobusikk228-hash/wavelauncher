@@ -374,6 +374,50 @@ final class Ui {
         }
     }
 
+    /** Кнопки друг за другом с переносом на новую строку. */
+    static final class Flow implements LayoutManager {
+        private final int gap;
+
+        Flow(int gap) {
+            this.gap = gap;
+        }
+
+        /** Расставляет всё по ширине w и возвращает высоту; move: не только посчитать. */
+        private int place(Container c, int w, boolean move) {
+            int x = 0, y = 0, line = 0;
+            for (Component k : c.getComponents()) {
+                if (!k.isVisible()) continue;
+                Dimension d = k.getPreferredSize();
+                if (x > 0 && x + d.width > w) {
+                    x = 0;
+                    y += line + gap;
+                    line = 0;
+                }
+                if (move) k.setBounds(x, y, Math.min(d.width, w), d.height);
+                x += d.width + gap;
+                line = Math.max(line, d.height);
+            }
+            return y + line;
+        }
+
+        @Override public Dimension preferredLayoutSize(Container c) {
+            int w = c.getWidth();
+            return new Dimension(100, place(c, w > 0 ? w : Integer.MAX_VALUE, false));
+        }
+
+        @Override public Dimension minimumLayoutSize(Container c) {
+            return preferredLayoutSize(c);
+        }
+
+        @Override public void layoutContainer(Container c) {
+            if (place(c, c.getWidth(), true) != c.getHeight()) SwingUtilities.invokeLater(c::revalidate);
+        }
+
+        @Override public void addLayoutComponent(String n, Component c) {}
+
+        @Override public void removeLayoutComponent(Component c) {}
+    }
+
     /** Вызывает действие, когда человек перестал печатать. */
     static void typed(JTextField f, int delay, Runnable action) {
         Timer t = new Timer(delay, e -> action.run());
@@ -484,6 +528,33 @@ final class Ui {
             if (x instanceof Container inner) forget(inner);
             x.invalidate();
         }
+    }
+
+    /** Окно по размеру содержимого. Размер меняется один раз: два подряд оконный менеджер Linux иногда применяет не в том порядке. */
+    static void fit(JDialog d) {
+        Container c = d.getContentPane();
+        // Высота абзацев известна только после раскладки, а вложенных панелей ещё и после второй
+        for (int i = 0; i < 2; i++) {
+            forget(c);
+            c.invalidate();
+            c.setSize(c.getPreferredSize());
+            layout(c);
+        }
+        forget(c);
+        c.invalidate();
+        d.pack();
+        d.repaint();
+        // Пока окно открывается, менеджер может вернуть ему прежний размер
+        Timer late = new Timer(300, e -> {
+            if (d.isShowing() && !d.getSize().equals(d.getPreferredSize())) d.pack();
+        });
+        late.setRepeats(false);
+        late.start();
+    }
+
+    private static void layout(Container c) {
+        c.doLayout();
+        for (Component x : c.getComponents()) if (x instanceof Container inner) layout(inner);
     }
 
     static void onEscape(JDialog d) {

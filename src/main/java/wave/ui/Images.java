@@ -52,6 +52,18 @@ final class Images {
         });
     }
 
+    /** Готовит что-то для показа по нескольку штук сразу, а не всё разом; при неудаче остаётся заглушка. */
+    static <T> void queue(Callable<T> work, Consumer<T> ready) {
+        POOL.execute(() -> {
+            try {
+                T r = work.call();
+                SwingUtilities.invokeLater(() -> ready.accept(r));
+            } catch (Exception e) {
+                System.err.println(e.getMessage());
+            }
+        });
+    }
+
     static void loadUrl(String url, int size, Consumer<BufferedImage> ready) {
         if (url == null || url.isBlank()) return;
         load(url, size, size, () -> Files.readAllBytes(cached(url)), ready);

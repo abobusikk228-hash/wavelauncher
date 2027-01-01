@@ -20,6 +20,15 @@ public final class Instance {
     public String acceptedProblems;
     /** Файлы модов, на которых игра уже падала: «имя мода sha1». При подборе их больше не предлагаем. */
     public Set<String> crashed;
+    /** Номер этой сборки в приглашениях: по нему у друга обновится та же сборка, а не появится вторая. */
+    public String invite;
+    /** Куда звали друзей в прошлый раз: это бывает не тот адрес, по которому заходит сам хозяин. */
+    public String inviteServer;
+    /** Номер сборки друга, с которой сделана эта, и файлы, поставленные по его приглашению. */
+    public String joined;
+    public Set<String> joinedFiles;
+    /** Файлы, которых в приглашении не было: их друг передаёт сам. */
+    private List<String> asked;
     /** Настройки копий по папкам миров. Мира здесь нет, пока его не открыли из лаунчера. */
     private Map<String, Worlds.Care> worlds;
 
@@ -54,6 +63,21 @@ public final class Instance {
         if (c == null) worlds.remove(world);
         else worlds.put(world, c);
         save();
+    }
+
+    void ask(List<String> files) {
+        asked = files.isEmpty() ? null : List.copyOf(files);
+    }
+
+    /** Какие файлы ещё просить у друга: того, что уже положили в сборку, здесь нет. */
+    public List<String> asked() {
+        if (asked == null) return List.of();
+        Set<String> have = new HashSet<>();
+        for (Content.Kind k : Content.Kind.values()) {
+            String[] names = k.dir(this).toFile().list();
+            if (names != null) for (String n : names) have.add(n.endsWith(".disabled") ? n.substring(0, n.length() - 9) : n);
+        }
+        return asked.stream().filter(n -> n != null && !have.contains(n)).toList();
     }
 
     public String versionTitle() {
@@ -111,6 +135,9 @@ public final class Instance {
             i.name = newName;
             i.created = System.currentTimeMillis();
             i.lastPlayed = i.playedSeconds = 0;
+            i.invite = i.inviteServer = i.joined = null;
+            i.joinedFiles = null;
+            i.asked = null;
             i.save();
             return i;
         } catch (IOException | RuntimeException e) {

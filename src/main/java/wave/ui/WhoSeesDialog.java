@@ -64,12 +64,7 @@ final class WhoSeesDialog extends JDialog {
         c.add(Ui.text(t("Самый надёжный способ. Если хозяин сервера поставит SkinsRestorer, скины увидят все, с каким бы лаунчером они ни зашли. Свой скин потом ставят командой /skin."), Theme.muted), "wmin 0");
         c.add(Ui.button(t("Открыть SkinsRestorer"), "external", () -> Ui.browse("https://modrinth.com/plugin/skinsrestorer")), "growx 0, gaptop 6");
         places.add(c);
-        root.revalidate();
-        pack();
-        // Высота абзацев известна только после первой раскладки, а посчитанная до неё запомнилась
-        Ui.forget(root);
-        pack();
-        repaint();
+        Ui.fit(this);
     }
 
     private static Ui.Card card() {

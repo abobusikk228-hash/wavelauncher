@@ -21,9 +21,9 @@ public final class Modrinth {
 
     public record Dependency(String project, String version, String type) {}
 
-    /** type: release, beta или alpha; date в виде 2026-12-08T16:07:21Z, поэтому даты можно сравнивать как строки. */
+    /** main: взят главный файл версии, а не приложенный к ней. type: release, beta или alpha; date в виде 2026-12-08T16:07:21Z, поэтому даты можно сравнивать как строки. */
     public record Release(String id, String project, String number, String type, String date, String fileName, String url, String sha1, long size, List<Dependency> dependencies,
-                          Set<String> games, Set<String> loaders) {}
+                          Set<String> games, Set<String> loaders, boolean main) {}
 
     /** Файл в сборке, известный Modrinth. */
     public record Known(Path file, Release release) {}
@@ -64,8 +64,15 @@ public final class Modrinth {
     }
 
     private static Release release(JsonObject v) {
+        return release(v, null);
+    }
+
+    /** sha1, целый или его начало, выбирает один из файлов версии: главный не всегда тот, что стоит в сборке. */
+    private static Release release(JsonObject v, String sha1) {
         JsonObject file = null;
         for (JsonElement e : Json.arr(v, "files")) if (file == null || Json.bool(e.getAsJsonObject(), "primary")) file = e.getAsJsonObject();
+        JsonObject main = file;
+        if (sha1 != null) for (JsonElement e : Json.arr(v, "files")) if (Json.str(Json.obj(e.getAsJsonObject(), "hashes"), "sha1", "").startsWith(sha1)) file = e.getAsJsonObject();
         if (file == null) return null;
         List<Dependency> deps = new ArrayList<>();
         for (JsonElement e : Json.arr(v, "dependencies")) {
@@ -75,7 +82,7 @@ public final class Modrinth {
         return new Release(Json.str(v, "id"), Json.str(v, "project_id"), Json.str(v, "version_number"),
                 Json.str(v, "version_type", ""), Json.str(v, "date_published", ""), Json.str(file, "filename"),
                 Json.str(file, "url"), Json.str(Json.obj(file, "hashes"), "sha1"), Json.num(file, "size", 0), deps,
-                strings(v, "game_versions"), strings(v, "loaders"));
+                strings(v, "game_versions"), strings(v, "loaders"), file == main);
     }
 
     private static Set<String> strings(JsonObject o, String key) {
@@ -159,7 +166,7 @@ public final class Modrinth {
         return plan.values().stream().map(Release::fileName).toList();
     }
 
-    private static Net.File file(Instance in, Content.Kind kind, Release r) throws IOException {
+    static Net.File file(Instance in, Content.Kind kind, Release r) throws IOException {
         if (r.fileName.contains("/") || r.fileName.contains("\\")) throw new IOException(t("Недопустимое имя файла: {0}", r.fileName));
         return new Net.File(r.url, FileUtil.inside(kind.dir(in), r.fileName), r.sha1, r.size);
     }
@@ -194,7 +201,7 @@ public final class Modrinth {
         body.put("algorithm", "sha1");
         List<Known> r = new ArrayList<>();
         for (var e : Net.postJson(API + path, body, Map.of()).getAsJsonObject().entrySet()) {
-            Release rel = release(e.getValue().getAsJsonObject());
+            Release rel = release(e.getValue().getAsJsonObject(), e.getKey());
             Path p = hashes.get(e.getKey());
             if (rel != null && p != null) r.add(new Known(p, rel));
         }
@@ -204,6 +211,29 @@ public final class Modrinth {
     /** Какие из файлов есть на Modrinth. */
     public static List<Known> identify(Collection<Content.Item> items) throws IOException {
         return ask(hashes(items), "/version_files", Map.of());
+    }
+
+    /** Версии по номерам. К номеру через «~» может быть приписано начало SHA-1 нужного файла. Пропавших с сайта в ответе нет. */
+    static Map<String, Release> versions(Collection<String> marks) throws IOException {
+        Map<String, Release> r = new HashMap<>();
+        List<String> all = List.copyOf(marks);
+        for (int i = 0; i < all.size(); i += 100) {
+            List<String> part = all.subList(i, Math.min(all.size(), i + 100));
+            Map<String, JsonObject> found = new HashMap<>();
+            for (JsonElement e : Net.json(API + "/versions?ids=" + enc(new Gson().toJson(part.stream().map(m -> m.split("~")[0]).toList()))).getAsJsonArray())
+                found.put(Json.str(e.getAsJsonObject(), "id"), e.getAsJsonObject());
+            for (String m : part) {
+                String[] p = m.split("~");
+                Release x = found.containsKey(p[0]) ? release(found.get(p[0]), p.length > 1 ? p[1] : null) : null;
+                if (x != null) r.put(m, x);
+            }
+        }
+        return r;
+    }
+
+    /** Номер версии, по которому versions найдёт ровно этот файл. */
+    static String mark(Known k) throws IOException {
+        return k.release.main ? k.release.id : k.release.id + "~" + k.release.sha1.substring(0, 10);
     }
 
     /** Файлы, для которых вышла версия новее. */

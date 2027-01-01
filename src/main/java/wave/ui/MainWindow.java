@@ -209,6 +209,11 @@ public final class MainWindow {
         shelf.rebuild();
     }
 
+    void openCatalog() {
+        show(() -> new SkinCatalogPage(this));
+        shelf.rebuild();
+    }
+
     void openSkin(Costume c, boolean fresh, boolean draw) {
         show(() -> new SkinEditor(this, c, fresh, draw));
         shelf.rebuild();
@@ -226,6 +231,10 @@ public final class MainWindow {
 
     void openNew(boolean packs) {
         new NewInstanceDialog(this, packs).setVisible(true);
+    }
+
+    void openJoin() {
+        new JoinDialog(this).setVisible(true);
     }
 
     void shelfChanged() {
@@ -328,7 +337,7 @@ public final class MainWindow {
             then.run();
             return;
         }
-        busy(in, t("Сохраняю копию мира"), job -> Worlds.after(in, g.started, job), n -> {
+        busy(in, t("Сохраняю копию мира"), true, job -> Worlds.after(in, g.started, job), n -> {
             if (n > 0) toast(t("Копия мира сохранена"), false);
             then.run();
         }, t -> {
@@ -339,12 +348,17 @@ public final class MainWindow {
 
     /** Дело, на время которого в сборку нельзя играть: ход виден в шапке, а кнопка «Играть» становится отменой. */
     <T> void busy(Instance in, String title, Work<T> work, Consumer<T> done) {
-        busy(in, title, work, done, t -> {
+        busy(in, title, true, work, done);
+    }
+
+    /** copying: работа копирует мир, и перед закрытием лаунчера о ней надо предупредить. */
+    <T> void busy(Instance in, String title, boolean copying, Work<T> work, Consumer<T> done) {
+        busy(in, title, copying, work, done, t -> {
             if (!(t instanceof CancellationException)) toast(Ui.reason(t), true);
         });
     }
 
-    private <T> void busy(Instance in, String title, Work<T> work, Consumer<T> done, Consumer<Throwable> failed) {
+    private <T> void busy(Instance in, String title, boolean copying, Work<T> work, Consumer<T> done, Consumer<Throwable> failed) {
         Session s = session(in);
         if (s.job != null || s.running()) {
             toast(t("Сначала закрой игру этой сборки"), true);
@@ -352,7 +366,7 @@ public final class MainWindow {
         }
         Job job = s.job = new Job();
         job.stage = title;
-        s.copying = true;
+        s.copying = copying;
         changed(in);
         shelf.rebuild();
         Runnable free = () -> {
@@ -646,7 +660,7 @@ public final class MainWindow {
         for (File f : files) {
             String n = f.getName().toLowerCase(Locale.ROOT);
             if (n.endsWith(".mrpack")) importPack(f.toPath());
-            else if (n.endsWith(".png") && page instanceof SkinsPage p) p.open(f.toPath());
+            else if (n.endsWith(".png") && (page instanceof SkinsPage || page instanceof SkinCatalogPage)) openPicture(f.toPath());
             else if (n.endsWith(".jar")) sorted.computeIfAbsent(Content.Kind.MODS, k -> new ArrayList<>()).add(f);
             else if (n.endsWith(".zip")) sorted.computeIfAbsent(isShader(f) ? Content.Kind.SHADERS : Content.Kind.RESOURCE_PACKS, k -> new ArrayList<>()).add(f);
         }
@@ -663,6 +677,11 @@ public final class MainWindow {
             toast(t("Добавлено в «{0}»: {1}", in.name, Lang.plural(n, "файл|файла|файлов")), false);
             if (page instanceof InstancePage p && p.instance == in) p.showContent(sorted.keySet().iterator().next());
         }, t -> toast(Ui.reason(t), true));
+    }
+
+    /** Открывает картинку скина в редакторе. */
+    void openPicture(Path file) {
+        Ui.bg(() -> Costume.of(file.getFileName().toString().replaceFirst("(?i)\\.png$", ""), Files.readAllBytes(file)), c -> openSkin(c, true, false), t -> toast(Ui.reason(t), true));
     }
 
     private static boolean isShader(File f) {

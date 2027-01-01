@@ -24,15 +24,42 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - mods, resource packs, shaders and modpacks from Modrinth, with dependencies and updates;
 - a mod check before the game starts: if mods conflict, the launcher finds versions that work together;
 - `.mrpack` modpacks: open and export;
+- inviting a friend: a code gives them the same instance and takes them to your server;
 - creating worlds in the launcher and joining them directly;
 - world backups before and after playing;
 - a skin editor: build a skin from parts, paint it on a 3D figure or open an image;
+- the Ely.by and LittleSkin catalogs of ready skins: search, topics and the skin of any player by nickname;
 - skins of other players on servers that do not check the license, including players on other launchers;
 - winter decorations from December 1 to January 14, which can be turned off;
 - five languages: English, Russian, Ukrainian, German and Spanish;
 - the game log with explanations of common crashes.
 
 ![Skin editor](docs/skin-editor.png)
+
+## Inviting a friend
+
+**Invite a friend** on the page of an instance makes a code. It holds the game version, the loader, the enabled mods, resource packs and shaders in the same versions and the server address. Send it in any messenger.
+
+Your friend opens Wavelauncher, presses **Join a friend by code** and pastes the whole message. The launcher installs the same instance, starts the game and joins the server.
+
+- **The server has to be reachable for your friend.** Addresses like `192.168.0.5` work only inside one network, for example over Radmin VPN. A single-player world cannot be joined by code.
+- **Mods come from Modrinth.** Files that are not there do not fit into the code. The launcher names them to both of you, and you have to pass them on separately.
+- **When your mods change,** send a new code: your friend's instance is updated, and their worlds, settings and own mods stay.
+- Mod settings and worlds are not in the code.
+
+The code is not uploaded anywhere, everything is inside it. Anyone who has it can read the server address and the mod list, so do not publish it if the server is private.
+
+## Ready skins
+
+**Find a ready one** on the skins page opens the skin catalogs. A skin from there can be put on, saved or changed in the editor.
+
+- **[Ely.by](https://ely.by/skins)**: search by tags in English and Russian.
+- **[LittleSkin](https://littleskin.cn/skinlib)**: a large Chinese catalog with a lot of anime. Names are in Chinese and English, so search with an English word or pick a topic.
+- **By nickname**: the skin of any player from Ely.by, TLauncher or a licensed account.
+
+The skins are uploaded by players and moderated by these sites. The launcher hides skins whose tags or names are for adults or refer to Nazis, but they are written by the authors, so something may slip through.
+
+**Other sites** opens NameMC, LABY, The Skindex and Planet Minecraft in the browser. An image downloaded there can be dragged into the launcher window.
 
 ## Skins of other players
 
@@ -106,4 +133,4 @@ There is no telemetry, no advertising and no analytics. Which services the launc
 
 Wavelauncher is free software under the [GNU General Public License, version 3](LICENSE). Bundled components keep their own licenses, see [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Wavelauncher is not affiliated with Mojang, Microsoft, Modrinth, Ely.by or TLauncher. Minecraft is a trademark of Mojang Synergies AB.
+Wavelauncher is not affiliated with Mojang, Microsoft, Modrinth, Ely.by, LittleSkin or TLauncher. Minecraft is a trademark of Mojang Synergies AB.
