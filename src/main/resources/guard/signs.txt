@@ -1,0 +1,112 @@
+# Приметы вирусов, которые встречались в модах. Слева группа, справа кусок строки; большие и маленькие буквы равны.
+# Квадратные скобки внутри кусков ничего не значат: они разрывают слова, чтобы антивирусы не приняли за вирус сам этот список.
+
+# Пароли и куки браузеров
+browser     Login[ Da]ta
+browser     login[s.js]on
+browser     key[4.d]b
+browser     cookies[.sql]ite
+browser     signons[.sql]ite
+browser     FROM lo[gin]s
+browser     FROM coo[kie]s
+browser     FROM moz_[coo]kies
+browser     FROM moz_[log]ins
+browser     CryptUnprot[ectD]ata
+browser     os_crypt[.enc]rypted_key
+browser     Chrome[/Us]er Data
+browser     Chrome[\Us]er Data
+browser     Brave-Browser[/Us]er Data
+browser     Brave-Browser[\Us]er Data
+browser     Edge[/Us]er Data
+browser     Edge[\Us]er Data
+browser     YandexBrowser[/Us]er Data
+browser     YandexBrowser[\Us]er Data
+browser     Opera Soft[ware/Op]era
+browser     Opera Soft[ware\Op]era
+
+# Вход в Discord
+discord     Local Stor[age/lev]eldb
+discord     Local Stor[age\lev]eldb
+discord     dQw4w9[WgX]cQ:
+
+# Кошельки и Telegram
+wallet      nkbihfbeogaeao[ehlefnkodbefgpgknn]
+wallet      bfnaelmomeimhl[pmgjnjophhpkkoljpa]
+wallet      Exodus[/exodus.wal]let
+wallet      Exodus[\exodus.wal]let
+wallet      Electrum[/wal]lets
+wallet      Electrum[\wal]lets
+telegram    Telegram Desk[top/td]ata
+telegram    Telegram Desk[top\td]ata
+
+# Файлы, в которых лаунчеры хранят вход в аккаунт
+launcher    launcher_acc[ounts.js]on
+launcher    launcher_accounts_micro[soft_store.js]on
+launcher    .lunarclient[/settings/game/acc]ounts.json
+launcher    .lunarclient[\settings\game\acc]ounts.json
+launcher    PrismLauncher[/acc]ounts.json
+launcher    PrismLauncher[\acc]ounts.json
+launcher    Tlauncher[Prof]iles.json
+launcher    .feather[/acc]ounts.json
+launcher    .feather[\acc]ounts.json
+launcher    .tlauncher[/legacy/Mine]craft/game/tlauncher_profiles.json
+
+# Куда украденное отправляют
+webhook     discord.com/api/web[hoo]ks/
+webhook     discordapp.com/api/web[hoo]ks/
+bot         api.telegram.org[/bo]t
+
+# Ключ входа в аккаунт Minecraft, взятый по имени метода
+token       method[_16]74
+token       func_1482[54_]d
+token       m_92[547]_
+
+# Вмешательство в защиту Windows
+defender    Add-Mp[Pref]erence
+defender    Set-Mp[Pref]erence
+defender    DisableAnti[Spy]ware
+defender    DisableRealtime[Mon]itoring
+defender    EnableLUA[ ]/t
+
+# Команды Windows, которые качают чужое и сразу запускают
+fetch       IEX([New]-Object
+fetch       IEX ([New]-Object
+fetch       IEX([IR]M
+fetch       .Download[Str]ing(
+fetch       certutil[ -url]cache
+fetch       certutil[.exe -url]cache
+fetch       mshta[ ht]tp
+fetch       bitsadmin[ /tr]ansfer
+fetch       cmst[p.e]xe
+
+# Запуск вместе с Windows
+startup     Windows\Current[Version\R]un
+startup     Start Menu[\Programs\Star]tup
+startup     Start Menu[/Programs/Star]tup
+startup     schtasks[ /cr]eate
+startup     schtasks[.exe /cr]eate
+
+# Адрес сервера злоумышленника, спрятанный в блокчейне
+chain       eth[_c]all
+
+# Известные вирусы
+known       fractureiser|85.217.[144].130
+known       fractureiser|107.189.[3].101
+known       fractureiser|files-8ie[.pages].dev
+known       fractureiser|dev/neko/neko[cli]ent
+known       fractureiser|dev.neko.neko[cli]ent
+known       Curium|curium[.s]u
+known       Curium|com/curium[/fea]tures
+known       Curium|com.curium[.fea]tures
+known       STRRAT|king[David]/resources
+known       SilentRaven|com/silent[raven]/
+known       SilentRaven|com.silent[raven].
+known       Microstealer|qw/chud[vvick]
+known       DonutSMP Stealer|api.donut[smp.d]ev
+known       AdamRAT|klavs-maz[ins.wor]kers.dev
+known       Weedhack|Mod init[ state]: M
+known       Weedhack|Resource[ state]: S
+known       Silentnet|assets/libmod/rpc[helper.d]at
+known       Silentnet|dev.git[hub.M]ain
+known       Bambooware|era[woobmab]
+known       Bambooware|bamboo[wa]re

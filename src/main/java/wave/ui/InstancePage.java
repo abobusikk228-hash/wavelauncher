@@ -195,6 +195,7 @@ final class InstancePage extends JPanel {
         item(m, t("Сделать копию"), "copy", () -> copy(win, instance));
         item(m, t("Сохранить в .mrpack"), "export", () -> export(win, instance));
         item(m, t("Проверить файлы и запустить"), "shield", () -> win.play(instance, GameLauncher.Target.MENU, true));
+        item(m, t("Проверить на вирусы"), "search", () -> win.checkViruses(instance));
         if (ModFixer.canUndo(instance)) item(m, t("Вернуть прежние моды"), "refresh", () -> win.undoMods(instance));
         m.addSeparator();
         item(m, t("Удалить сборку"), "trash", () -> delete(win, instance));

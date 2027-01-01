@@ -90,6 +90,13 @@ final class SettingsPage extends JPanel {
         Fields.row(look, t("Рождественское оформление"), t("Само включается с 1 декабря по 14 января"), winter, "growx 0");
         c.add(look, "gaptop 14");
 
+        JPanel safe = Fields.section(t("Безопасность"));
+        Fields.row(safe, t("Проверка на вирусы"), t("Смотрит моды, ресурспаки и шейдеры до установки и перед запуском игры"), Fields.onOff(s.guard, t("Проверять всё, что попадает в сборки"), on -> {
+            s.guard = on;
+            s.save();
+        }), "");
+        c.add(safe, "gaptop 14");
+
         JPanel skins = Fields.section(t("Скины игроков"));
         JPanel where = Ui.panel("insets 0, wrap, gap 0, hidemode 3", "[]", "");
         JPanel first = Ui.panel("insets 0, wrap, gap 0", "[]", "");

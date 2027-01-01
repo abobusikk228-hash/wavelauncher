@@ -65,6 +65,9 @@ jobs:
       - name: Skins add-on
         shell: pwsh
         run: ./.github/skins.ps1 app/Wavelauncher.jar
+      - name: Virus check
+        shell: pwsh
+        run: ./.github/guard.ps1 app/Wavelauncher.jar
       - name: Russian user name
         shell: pwsh
         run: ./.github/names.ps1 app/Wavelauncher.exe

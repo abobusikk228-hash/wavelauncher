@@ -557,6 +557,9 @@ public final class ModFixer {
         Path keep = in.dir().resolve("mods-before-fix").resolve(String.valueOf(steps.isEmpty() ? 1 : Integer.parseInt(steps.get(steps.size() - 1).getFileName().toString()) + 1));
         // Файлы уже скачаны при подборе; если кэш успели почистить, скачаем ещё раз
         for (Change c : plan.changes) if (c.release != null) Net.download(new Net.File(c.release.url(), cache().resolve(c.release.sha1() + ".jar"), c.release.sha1(), c.release.size()), job);
+        Map<Path, String> fresh = new LinkedHashMap<>();
+        for (Change c : plan.changes) if (c.release != null) fresh.put(cache().resolve(c.release.sha1() + ".jar"), c.release.fileName());
+        Guard.check(cache(), fresh, job);
         FileUtil.deleteTree(keep);
         Files.createDirectories(keep);
         Undo u = new Undo();

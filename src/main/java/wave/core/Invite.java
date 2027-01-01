@@ -207,7 +207,7 @@ public final class Invite {
             }
             Set<Path> extra = extra(in, have, files);
             job.stage(t("Скачиваю моды сборки"));
-            Net.downloadAll(need, job, true);
+            Guard.fetch(in, need, job);
             added.clear();
             for (Path p : extra) Files.deleteIfExists(p);
             in.mc = mc;

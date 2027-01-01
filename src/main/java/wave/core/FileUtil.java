@@ -41,6 +41,10 @@ public final class FileUtil {
         return sum(file, digest("SHA-256"));
     }
 
+    public static String sha256(byte[] b) {
+        return HexFormat.of().formatHex(digest("SHA-256").digest(b));
+    }
+
     private static String sum(Path file, MessageDigest md) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
             byte[] buf = new byte[1 << 16];

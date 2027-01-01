@@ -162,7 +162,7 @@ public final class Modrinth {
         job.stage(t("Скачиваю {0}", plan.size() == 1 ? plan.get(project).fileName : t("файлов: {0}", plan.size())));
         List<Net.File> files = new ArrayList<>();
         for (Release r : plan.values()) files.add(file(in, kind, r));
-        Net.downloadAll(files, job, true);
+        Guard.fetch(in, files, job);
         return plan.values().stream().map(Release::fileName).toList();
     }
 
@@ -261,20 +261,14 @@ public final class Modrinth {
 
     public static void update(Instance in, Content.Kind kind, List<Known> list, Job job) throws IOException {
         job.stage(t("Обновляю"));
-        // Скачиваем рядом и заменяем только после проверки
         Map<Path, Net.File> targets = new LinkedHashMap<>();
         for (Known k : list) {
             Net.File f = file(in, kind, k.release);
             Path to = k.file.toString().endsWith(".disabled") ? f.path().resolveSibling(k.release.fileName + ".disabled") : f.path();
-            targets.put(to, new Net.File(f.url(), to.resolveSibling(to.getFileName() + ".new"), f.sha1(), f.size()));
+            targets.put(to, new Net.File(f.url(), to, f.sha1(), f.size()));
         }
-        try {
-            Net.downloadAll(targets.values(), job, true);
-            for (var e : targets.entrySet()) FileUtil.moveOver(e.getValue().path(), e.getKey());
-            for (Known k : list) if (!targets.containsKey(k.file)) Files.deleteIfExists(k.file);
-        } finally {
-            for (Net.File f : targets.values()) Files.deleteIfExists(f.path());
-        }
+        Guard.fetch(in, targets.values(), job);
+        for (Known k : list) if (!targets.containsKey(k.file)) Files.deleteIfExists(k.file);
     }
 
     // ---------- Готовые сборки ----------
@@ -361,6 +355,9 @@ public final class Modrinth {
             job.stage(t("Раскладываю настройки сборки"));
             FileUtil.unzip(pack, "overrides/", in.game(), n -> true);
             FileUtil.unzip(pack, "client-overrides/", in.game(), n -> true);
+            try (var all = Files.walk(in.game())) {
+                Guard.check(in.game(), all.filter(Files::isRegularFile).toList(), job);
+            }
             return in;
         } catch (IOException | RuntimeException e) {
             FileUtil.deleteTree(in.dir());

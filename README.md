@@ -22,6 +22,7 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - every version of the game: releases, snapshots, beta and alpha;
 - Fabric, Quilt, NeoForge and Forge (Forge from Minecraft 1.6);
 - mods, resource packs, shaders and modpacks from Modrinth, with dependencies and updates;
+- a virus check: mods, resource packs and shaders are looked through before they are installed and before the game starts;
 - a mod check before the game starts: if mods conflict, the launcher finds versions that work together;
 - `.mrpack` modpacks: open and export;
 - inviting a friend: a code gives them the same instance and takes them to your server;
@@ -35,6 +36,31 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - the game log with explanations of common crashes.
 
 ![Skin editor](docs/skin-editor.png)
+
+## Virus check
+
+Viruses for Minecraft usually pretend to be mods and cheats. So everything that comes into an instance from Modrinth, from a file, by a friend's code or with an `.mrpack` is first put aside and checked. The files get into their places only if nothing is wrong.
+
+![The launcher found a virus in a mod](docs/virus.png)
+
+The check runs nothing. It reads the file and looks for what a mod should not have:
+
+- reading browser passwords, Discord, Telegram and launcher logins, crypto wallets;
+- sending away the Minecraft login key;
+- turning off Windows protection, adding itself to startup, downloading programs;
+- hidden code, and programs inside a mod, resource pack or shader;
+- signs of known viruses such as fractureiser.
+
+On Windows new files are also scanned by the built-in antivirus if it is on.
+
+- **Looks like a virus.** The launcher does not install such a file and does not start the game with it.
+- **A suspicious file.** Honest mods can look like this too, so you decide. If you keep the file, the launcher does not ask about it again.
+- **Files you put into the folder yourself** are checked when the game starts. To check the whole instance, open **… → Check for viruses**.
+- **What other antiviruses say** opens the page of the file on [VirusTotal](https://www.virustotal.com) in the browser. The file itself is not sent there. If they do not know it yet, the page is empty.
+
+![A suspicious file: you decide](docs/virus-suspect.png)
+
+**The check is not a full guarantee.** A well hidden virus can get past it and past the antivirus, so take mods only from places you trust. The check can be turned off in **Settings → Safety**.
 
 ## Inviting a friend
 

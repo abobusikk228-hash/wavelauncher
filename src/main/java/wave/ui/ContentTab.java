@@ -244,9 +244,10 @@ final class ContentTab extends JPanel {
 
     private void addFile() {
         java.io.File f = Ui.chooseFile(win.frame, t("Выбери файл"), kind == Content.Kind.MODS ? t("Моды (.jar)") : t("Архивы (.zip)"), kind.ext.substring(1));
-        if (f != null) act(() -> {
-            if (Content.add(in, kind, List.of(f)) == 0) throw new java.io.IOException(t("Нужен файл {0}", kind.ext));
-        });
+        if (f != null) win.task(t("Проверяю на вирусы"), job -> {
+            if (Content.add(in, Map.of(kind, List.of(f)), job) == 0) throw new java.io.IOException(t("Нужен файл {0}", kind.ext));
+            return null;
+        }, x -> load());
     }
 
     private void installLoader() {
@@ -325,7 +326,9 @@ final class ContentTab extends JPanel {
             working.add(p.id());
             sync();
             Set<String> have = Set.copyOf(installed);
-            Ui.bg(() -> Modrinth.install(in, kind, p.id(), have, new Job()), files -> {
+            Job job = new Job();
+            job.judge = GuardDialog.judge(win.frame);
+            Ui.bg(() -> Modrinth.install(in, kind, p.id(), have, job), files -> {
                 working.remove(p.id());
                 installed.add(p.id());
                 sync();
@@ -335,7 +338,7 @@ final class ContentTab extends JPanel {
             }, t -> {
                 working.remove(p.id());
                 sync();
-                win.toast(t("«{0}» не установился. {1}", p.title(), Ui.reason(t)), true);
+                if (!(t instanceof java.util.concurrent.CancellationException)) win.toast(t("«{0}» не установился. {1}", p.title(), Ui.reason(t)), true);
             });
         }
     }

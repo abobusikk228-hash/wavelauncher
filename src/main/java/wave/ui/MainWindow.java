@@ -266,7 +266,63 @@ public final class MainWindow {
         s.crashReport = null;
         s.mods = null;
         changed(in);
-        if (!check || in.loader() == Loader.VANILLA) {
+        if (!check) {
+            launch(in, s, job, player, target, deep);
+            return;
+        }
+        job.stage = t("Проверяю на вирусы");
+        Ui.bg(() -> Guard.fresh(in, job), r -> {
+            if (r.bad().isEmpty() || job.isCancelled()) {
+                checkMods(in, s, job, player, target, deep);
+                return;
+            }
+            s.job = null;
+            changed(in);
+            shelf.rebuild();
+            suspects(in, GuardDialog.When.PLAY, r.bad(), () -> play(in, target, deep, true));
+        }, t -> {
+            if (t instanceof CancellationException) {
+                s.job = null;
+                changed(in);
+                shelf.rebuild();
+                return;
+            }
+            // Сломанная проверка не должна мешать играть
+            t.printStackTrace();
+            checkMods(in, s, job, player, target, deep);
+        });
+    }
+
+    /** Показывает, что нашла проверка, и делает, что выберут. then: после того, как с файлами разобрались. */
+    private void suspects(Instance in, GuardDialog.When when, List<Guard.Report> bad, Runnable then) {
+        switch (GuardDialog.ask(frame, when, bad)) {
+            case TRUST -> {
+                Guard.trust(bad);
+                then.run();
+            }
+            case REMOVE -> Ui.bg(() -> {
+                for (Guard.Report r : bad) Content.delete(r.file());
+                return null;
+            }, x -> {
+                if (page instanceof InstancePage p && p.instance == in) p.reread();
+                toast(t("Удалено: {0}", Lang.plural(bad.size(), "файл|файла|файлов")), false);
+                then.run();
+            }, t -> toast(Ui.reason(t), true));
+            default -> { }
+        }
+    }
+
+    /** Проверка по просьбе человека: всё, что лежит в сборке. */
+    void checkViruses(Instance in) {
+        busy(in, t("Проверяю на вирусы"), false, job -> Guard.all(in, job), r -> {
+            if (r.bad().isEmpty()) toast(r.files() == 0 ? t("В сборке нет модов, ресурспаков и шейдеров")
+                    : r.antivirus() ? t("Вирусов не нашлось. Проверено файлов: {0}, вместе с антивирусом Windows", r.files()) : t("Вирусов не нашлось. Проверено файлов: {0}", r.files()), false);
+            else suspects(in, GuardDialog.When.CHECK, r.bad(), () -> { });
+        });
+    }
+
+    private void checkMods(Instance in, Session s, Job job, Account player, GameLauncher.Target target, boolean deep) {
+        if (in.loader() == Loader.VANILLA) {
             launch(in, s, job, player, target, deep);
             return;
         }
@@ -366,6 +422,7 @@ public final class MainWindow {
         }
         Job job = s.job = new Job();
         job.stage = title;
+        job.judge = GuardDialog.judge(frame);
         s.copying = copying;
         changed(in);
         shelf.rebuild();
@@ -535,6 +592,7 @@ public final class MainWindow {
     private <T> void task(String title, Work<T> work, Consumer<T> done, Runnable failed) {
         Job job = new Job();
         job.stage(title);
+        job.judge = GuardDialog.judge(frame);
         TaskBar bar = new TaskBar(job);
         tasks.add(bar);
         tasks.revalidate();
@@ -669,14 +727,10 @@ public final class MainWindow {
             toast(t("Сначала выбери сборку, в которую положить файлы"), true);
             return;
         }
-        Ui.bg(() -> {
-            int n = 0;
-            for (var e : sorted.entrySet()) n += Content.add(in, e.getKey(), e.getValue());
-            return n;
-        }, n -> {
+        task(t("Проверяю на вирусы"), job -> Content.add(in, sorted, job), n -> {
             toast(t("Добавлено в «{0}»: {1}", in.name, Lang.plural(n, "файл|файла|файлов")), false);
             if (page instanceof InstancePage p && p.instance == in) p.showContent(sorted.keySet().iterator().next());
-        }, t -> toast(Ui.reason(t), true));
+        });
     }
 
     /** Открывает картинку скина в редакторе. */

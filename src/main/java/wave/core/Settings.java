@@ -7,6 +7,7 @@ import com.google.gson.*;
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.*;
+import java.util.*;
 
 /** Общие настройки лаунчера. */
 public final class Settings {
@@ -36,6 +37,10 @@ public final class Settings {
     public boolean playerSkins = true;
     /** Где искать их сначала: ник бывает занят разными людьми. */
     public String skinsFirst = PlayerSkins.Source.ELY.name();
+    /** Проверять моды, ресурспаки и шейдеры на вирусы. */
+    public boolean guard = true;
+    /** SHA-1 файлов, которые проверке не понравились, а человек их оставил. */
+    public Set<String> trusted = new TreeSet<>();
     /** Проверять при запуске, не вышла ли новая версия лаунчера. */
     public boolean updates = true;
     /** Версия, которая открывалась в прошлый раз. */
@@ -52,6 +57,7 @@ public final class Settings {
             } catch (IOException | JsonParseException e) {
                 System.err.println(FILE + ": " + e.getMessage());
             }
+            if (current.trusted == null) current.trusted = new TreeSet<>();
             if (current.memory <= 0) current.memory = Memory.recommended();
         }
         return current;

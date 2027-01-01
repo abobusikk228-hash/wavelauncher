@@ -14,6 +14,7 @@ public final class Cli {
               --launch <название> [--nick <ник>] [--world <папка мира>] [--server <адрес>]
               --check <название>                  проверить, уживаются ли моды
               --fix <название>                    подобрать моды, которые уживаются
+              --scan <название>                   проверить файлы сборки на вирусы
               --update                            обновить сам лаунчер
               --help                              эта справка
             Без параметров открывается окно лаунчера.
@@ -53,6 +54,9 @@ public final class Cli {
                     bad.forEach(x -> System.err.println(t("Конфликт модов. {0}: {1}", x.mod(), x.text())));
                     if (!bad.isEmpty()) System.err.println(t("Подобрать подходящие версии: --fix \"{0}\"", in.name));
                 }
+                Guard.Result checked = Guard.fresh(in, job);
+                checked.bad().forEach(Cli::print);
+                if (checked.bad().stream().anyMatch(Guard.Report::virus)) return 1;
                 GameProcess p = GameLauncher.launch(in, who, new GameLauncher.Target(option(a, "--world"), option(a, "--server")), job, false);
                 Runtime.getRuntime().addShutdownHook(new Thread(p::kill));
                 long at = 0;
@@ -90,6 +94,15 @@ public final class Cli {
                 ModFixer.apply(in, plan, job);
                 plan.changes().forEach(c -> System.out.println("  " + c.text()));
             }
+            case "--scan" -> {
+                if (a.size() < 2) return help(2);
+                Instance in = find(a.get(1));
+                if (in == null) return 1;
+                Guard.Result r = Guard.all(in, new Job());
+                r.bad().forEach(Cli::print);
+                System.out.println(r.antivirus() ? t("Проверено файлов: {0}, вместе с антивирусом Windows.", r.files()) : t("Проверено файлов: {0}.", r.files()));
+                return r.bad().isEmpty() ? 0 : 1;
+            }
             case "--update" -> {
                 Updater.Release r = Updater.find(true);
                 if (r == null) {
@@ -110,6 +123,11 @@ public final class Cli {
             }
         }
         return 0;
+    }
+
+    private static void print(Guard.Report r) {
+        System.out.println(r.name());
+        r.findings().forEach(f -> System.out.println("  " + f.text() + (f.where().isEmpty() ? "" : " " + f.where())));
     }
 
     private static Instance find(String name) throws java.io.IOException {

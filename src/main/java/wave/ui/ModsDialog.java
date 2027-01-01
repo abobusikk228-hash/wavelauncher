@@ -233,6 +233,7 @@ final class ModsDialog extends JDialog {
 
     private void apply() {
         job = new Job();
+        job.judge = GuardDialog.judge(this);
         busy(t("Меняю моды"));
         ModFixer.Plan chosen = plan;
         Ui.bg(() -> {
@@ -245,7 +246,12 @@ final class ModsDialog extends JDialog {
             if (play != null) play.run();
         }, t -> {
             timer.stop();
-            if (t instanceof CancellationException) return;
+            if (t instanceof CancellationException) {
+                state.removeAll();
+                fix.setEnabled(true);
+                fit();
+                return;
+            }
             t.printStackTrace();
             state.removeAll();
             state.add(lines(t("Моды остались прежними. {0}", Ui.reason(t)), Theme.danger, WIDTH - 40), "w " + (WIDTH - 40) + "!");

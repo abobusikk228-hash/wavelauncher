@@ -165,15 +165,15 @@ public final class Content {
     }
 
     /** Кладёт выбранные файлы в сборку, возвращает число добавленных. */
-    public static int add(Instance in, Kind kind, List<File> files) throws IOException {
-        Files.createDirectories(kind.dir(in));
-        int n = 0;
-        for (File f : files) {
-            if (!f.isFile() || !f.getName().toLowerCase(Locale.ROOT).endsWith(kind.ext)) continue;
-            Files.copy(f.toPath(), kind.dir(in).resolve(f.getName()), StandardCopyOption.REPLACE_EXISTING);
-            n++;
+    public static int add(Instance in, Map<Kind, List<File>> files, Job job) throws IOException {
+        Map<Path, Path> r = new LinkedHashMap<>();
+        for (var e : files.entrySet()) for (File f : e.getValue()) {
+            Path to = e.getKey().dir(in).resolve(f.getName());
+            if (!f.isFile() || !f.getName().toLowerCase(Locale.ROOT).endsWith(e.getKey().ext) || Files.exists(to) && Files.isSameFile(f.toPath(), to)) continue;
+            r.put(f.toPath(), to);
         }
-        return n;
+        if (!r.isEmpty()) Guard.copy(in, r, job);
+        return r.size();
     }
 
     public static void delete(Path p) throws IOException {
