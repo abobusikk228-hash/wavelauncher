@@ -40,3 +40,5 @@ Invoke-Launcher --scan Test
 if ($code -ne 1 -or $out -notmatch 'EICAR') { throw 'The test virus was not found' }
 if (-not (Test-Path "$packs\Пак с вирусом.zip")) { throw 'The file was removed without asking' }
 Remove-Item $data -Recurse -Force
+# Иначе шаг закончится кодом последней команды, а там была находка
+exit 0
