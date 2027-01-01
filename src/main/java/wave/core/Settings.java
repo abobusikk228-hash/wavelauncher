@@ -1,0 +1,66 @@
+package wave.core;
+
+import static wave.core.Lang.t;
+
+import com.google.gson.*;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.time.*;
+
+/** Общие настройки лаунчера. */
+public final class Settings {
+    private static final Path FILE = Dirs.ROOT.resolve("settings.json");
+    private static Settings current;
+
+    /** Язык лаунчера; пока null, при запуске спрашиваем. */
+    public String language;
+    public boolean dark = true;
+    public int memory = Memory.recommended();
+    public int width = 1280, height = 720;
+    public boolean fullscreen;
+    /** Что делать с окном, пока идёт игра: stay, hide. */
+    public String whilePlaying = "stay";
+    public boolean snapshots, oldVersions;
+    public String clientId = "";
+    public String lastInstance;
+    public int windowWidth, windowHeight;
+    public boolean waves = true;
+    /** Рождественское оформление: auto (по календарю), on, off. */
+    public String holiday = "auto";
+    /** Снег падает, гирлянда мигает. */
+    public boolean snow = true;
+    /** Кисть редактора скинов красит с лёгкой неровностью. */
+    public boolean roughBrush = true;
+
+    public static synchronized Settings get() {
+        if (current == null) {
+            try {
+                current = Files.exists(FILE) ? Json.GSON.fromJson(Json.read(FILE), Settings.class) : new Settings();
+            } catch (IOException | JsonParseException e) {
+                current = new Settings();
+            }
+            if (current.memory <= 0) current.memory = Memory.recommended();
+        }
+        return current;
+    }
+
+    public synchronized void save() {
+        try {
+            Json.write(FILE, this);
+        } catch (IOException e) {
+            System.err.println(t("Не сохранились настройки: {0}", e.getMessage()));
+        }
+    }
+
+    /** Пора ли украшать лаунчер: сам он это делает с 1 декабря по 14 января. */
+    public boolean festive(LocalDate day) {
+        if ("on".equals(holiday)) return true;
+        if ("off".equals(holiday)) return false;
+        return day.getMonth() == Month.DECEMBER || day.getMonth() == Month.JANUARY && day.getDayOfMonth() <= 14;
+    }
+
+    public String microsoftClientId() {
+        return clientId == null || clientId.isBlank() ? App.CLIENT_ID : clientId.strip();
+    }
+}

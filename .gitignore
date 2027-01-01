@@ -1,0 +1,6 @@
+build/
+dist/
+.gradle/
+*.log
+windows/Wavelauncher.jar
+windows/*.syso

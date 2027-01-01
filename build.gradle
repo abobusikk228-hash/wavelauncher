@@ -1,0 +1,58 @@
+plugins { id 'java' }
+
+group = 'wavelauncher'
+version = '1.5.0'
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation 'com.formdev:flatlaf:3.8.1'
+    implementation 'com.formdev:flatlaf-extras:3.8.1'
+    implementation 'com.miglayout:miglayout-swing:11.4.2'
+    implementation 'com.google.code.gson:gson:2.15.0'
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.15.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs += ['-Xlint:all,-serial,-this-escape,-processing,-classfile']
+}
+
+// Из одного и того же кода получается один и тот же файл: так сборку может проверить любой.
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+processResources {
+    from('LICENSE') { into 'licenses'; rename { 'Wavelauncher.txt' } }
+    inputs.property 'version', project.version
+    filesMatching('wavelauncher.properties') { expand(version: project.version) }
+}
+
+// Один самостоятельный jar со всеми библиотеками внутри.
+jar {
+    archiveFileName = 'Wavelauncher.jar'
+    manifest {
+        attributes 'Main-Class': 'wave.Main', 'Implementation-Version': project.version,
+                'Multi-Release': 'true', 'Enable-Native-Access': 'ALL-UNNAMED'
+    }
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } } {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/maven/**', '**/module-info.class'
+        // META-INF/services библиотек twelvemonkeys перечисляют свои провайдеры и нужны все сразу
+        filesMatching('META-INF/services/**') { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+test {
+    useJUnitPlatform()
+    // Своя JVM на каждый класс: адреса служб читаются один раз при загрузке. Папки данных раздаёт wave.core.Home
+    systemProperty 'wave.tests', layout.buildDirectory.dir('test-home').get().asFile.path
+    systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+    forkEvery = 1
+    maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+}

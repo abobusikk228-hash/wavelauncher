@@ -1,0 +1,39 @@
+# Privacy policy
+
+[По-русски](#политика-конфиденциальности)
+
+Wavelauncher has no servers of its own. It collects no statistics, sends no telemetry and shows no advertising. It connects only to the services needed for what you do in it:
+
+| Service | When | What is sent |
+| --- | --- | --- |
+| Mojang (`mojang.com`, `minecraft.net`) | choosing, installing and starting the game, installing Java | requests for the files |
+| Fabric, Quilt, NeoForge, Forge | installing a mod loader | the game and loader version |
+| Modrinth (`modrinth.com`) | searching, installing, checking and updating mods and other content | search text, project IDs and checksums of the mod files in the instance |
+| Microsoft, Xbox Live, `minecraftservices.com` | only if you sign in with Microsoft | the sign-in data; the skin image, if you put on a skin |
+| Ely.by | only if you sign in with Ely.by | login and password once at sign-in, then the sign-in key |
+
+As with any connection, these services see your IP address. Requests from the launcher carry the name and version `Wavelauncher/<version>`. The services process data under their own privacy policies.
+
+**On your computer.** Accounts are stored in `accounts.json` in the data folder: nickname, profile ID and sign-in key, without the password. Do not share this file. To remove an account, delete it in the launcher.
+
+**The game and mods.** Minecraft, mods and the servers you join are separate programs and services. This policy does not cover them.
+
+The launcher transfers nothing to other networked systems apart from the requests listed above.
+
+# Политика конфиденциальности
+
+У Wavelauncher нет своих серверов. Он не собирает статистику, ничего не отправляет разработчикам и не показывает рекламу. Лаунчер обращается только к тем службам, которые нужны для твоих действий:
+
+| Служба | Когда | Что отправляется |
+| --- | --- | --- |
+| Mojang (`mojang.com`, `minecraft.net`) | выбор, установка и запуск игры, установка Java | запросы файлов |
+| Fabric, Quilt, NeoForge, Forge | установка загрузчика модов | версия игры и загрузчика |
+| Modrinth (`modrinth.com`) | поиск, установка, проверка и обновление модов и другого содержимого | текст поиска, номера проектов и контрольные суммы файлов модов из сборки |
+| Microsoft, Xbox Live, `minecraftservices.com` | только при входе через Microsoft | данные входа; картинка скина, если ты его надеваешь |
+| Ely.by | только при входе через Ely.by | логин и пароль один раз при входе, потом ключ входа |
+
+Как и при любом соединении, эти службы видят твой IP-адрес. В запросах лаунчер называет себя `Wavelauncher/<версия>`. Данные службы обрабатывают по своим правилам.
+
+**На твоём компьютере.** Аккаунты лежат в файле `accounts.json` в папке данных: ник, номер профиля и ключ входа, без пароля. Никому не отправляй этот файл. Чтобы убрать аккаунт, удали его в лаунчере.
+
+**Игра и моды.** Minecraft, моды и серверы, на которые ты заходишь, это отдельные программы и службы. Эта политика на них не распространяется.
