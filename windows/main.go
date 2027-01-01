@@ -28,6 +28,7 @@ const (
 	// Та же Java, что нужна свежему Minecraft: второй раз её качать не придётся
 	component = "java-runtime-epsilon"
 	threads   = 12
+	issues    = "github.com/abobusikk228-hash/wavelauncher/issues"
 )
 
 // Клиент берёт прокси из переменных среды; срок ограничен только для ожидания ответа.
@@ -47,9 +48,14 @@ type download struct {
 
 func main() {
 	chooseLanguage("")
-	home, err := dataDir()
+	home, moved, err := dataDir()
 	if err == nil {
 		chooseLanguage(home)
+		if moved {
+			err = useOwnTemp(home)
+		}
+	}
+	if err == nil {
 		err = run(home)
 	}
 	if err != nil && !errors.Is(err, errClosed) {
@@ -58,25 +64,54 @@ func main() {
 	}
 }
 
-func dataDir() (string, error) {
+// dataDir возвращает папку данных. moved: обычная не подошла, и вместо неё взята папка с латинским именем.
+func dataDir() (home string, moved bool, err error) {
 	if exe, err := os.Executable(); err == nil {
 		portable := filepath.Join(filepath.Dir(exe), "wavelauncher-data")
 		if s, err := os.Stat(portable); err == nil && s.IsDir() {
-			return portable, nil
+			if !fits(portable) {
+				return "", false, badPath(portable)
+			}
+			return portable, false, nil
 		}
 	}
 	base := os.Getenv("APPDATA")
 	if base == "" {
-		return "", errors.New(tr("Windows не сообщила папку для данных программ (APPDATA)."))
+		return "", false, errors.New(tr("Windows не сообщила папку для данных программ (APPDATA)."))
 	}
-	return filepath.Join(base, "Wavelauncher"), nil
+	usual := filepath.Join(base, "Wavelauncher")
+	if fits(usual) {
+		return usual, false, nil
+	}
+	// Имя пользователя русское, а сама Windows английская: из такой папки Java не откроет даже свои файлы.
+	// Короткий путь (C:\Users\D1A9~1) не спасает, она сама превращает его обратно в длинный.
+	home, err = privateDir()
+	if err != nil {
+		return "", false, fmt.Errorf("%w\n\n%v", badPath(usual), err)
+	}
+	// Прежние версии успели скачать Java в обычную папку, второй раз её качать незачем
+	if java := filepath.Join(home, "java"); !exists(java) {
+		os.Rename(filepath.Join(usual, "java"), java)
+	}
+	return home, true, nil
+}
+
+func badPath(path string) error {
+	return fmt.Errorf(tr("Java не сможет открыть папку %s: в её имени есть буквы, которых нет в кодировке этой Windows.\n\nПоложи Wavelauncher.exe в папку с латинским именем, например C:\\Games, и создай рядом с ним пустую папку wavelauncher-data. Всё будет храниться в ней."), path)
+}
+
+// useOwnTemp: обычная временная папка тоже лежит в папке пользователя, а игра распаковывает туда свои библиотеки.
+func useOwnTemp(home string) error {
+	temp := filepath.Join(home, "temp")
+	if err := os.MkdirAll(temp, 0o755); err != nil {
+		return err
+	}
+	os.Setenv("TEMP", temp)
+	os.Setenv("TMP", temp)
+	return nil
 }
 
 func run(home string) error {
-	home, err := plainPath(home)
-	if err != nil {
-		return err
-	}
 	dir := filepath.Join(home, "launcher")
 	next := readUpdate(dir)
 	program, err := unpack(dir, next)
@@ -106,7 +141,7 @@ func run(home string) error {
 	if errors.As(err, &c) {
 		// Повреждённую Java проверим и докачаем при следующем запуске
 		os.Remove(filepath.Join(java, ".installed"))
-		return fmt.Errorf(tr("Лаунчер закрылся сразу после запуска. Открой его ещё раз: файлы Java проверятся заново.\n\n%v"), c.error)
+		return fmt.Errorf(tr("Лаунчер закрылся сразу после запуска. Открой его ещё раз: файлы Java проверятся заново.\nЕсли это окно появится снова, пришли его снимок сюда: %s\n\n%v"), issues, c.error)
 	}
 	return err
 }
@@ -121,7 +156,14 @@ func open(javaw, home, program, failed string) error {
 	cmd.Dir = home
 	// Путь к себе передаём через среду: в параметрах Java теряет буквы не из кодировки Windows
 	exe, _ := os.Executable()
+	// _JAVA_OPTIONS советуют для старых лаунчеров: чужой объём памяти из неё не даст Java запуститься
+	os.Unsetenv("_JAVA_OPTIONS")
 	cmd.Env = append(os.Environ(), "WAVE_EXE="+exe, "WAVE_FAILED="+failed)
+	log := filepath.Join(home, "launcher", "start.log")
+	if f, err := os.Create(log); err == nil {
+		defer f.Close()
+		cmd.Stderr = f
+	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf(tr("Java не запустилась.\n\n%v"), err)
 	}
@@ -138,11 +180,36 @@ func open(javaw, home, program, failed string) error {
 			if err == nil {
 				err = errors.New("exit status 0")
 			}
+			if why := reason(log); why != "" {
+				err = fmt.Errorf("%s\n(%w)", why, err)
+			}
 			return crash{err}
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
 	return nil
+}
+
+// reason достаёт из вывода Java строку с причиной поломки.
+func reason(log string) string {
+	data, _ := os.ReadFile(log)
+	first := ""
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "Picked up ") {
+			continue
+		}
+		if r := []rune(line); len(r) > 300 {
+			line = string(r[:300]) + "…"
+		}
+		if strings.Contains(line, "Exception") || strings.Contains(line, "Error:") && first != "" {
+			return line
+		}
+		if first == "" {
+			first = line
+		}
+	}
+	return first
 }
 
 func exists(p string) bool {

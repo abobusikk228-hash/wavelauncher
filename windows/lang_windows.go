@@ -33,11 +33,11 @@ var words = map[string][4]string{
 		"Java не запустилася.\n\n%v",
 		"Java ist nicht gestartet.\n\n%v",
 		"Java no se inició.\n\n%v"},
-	"Лаунчер закрылся сразу после запуска. Открой его ещё раз: файлы Java проверятся заново.\n\n%v": {
-		"The launcher closed right after starting. Open it again: the Java files will be checked anew.\n\n%v",
-		"Лаунчер закрився одразу після запуску. Відкрий його ще раз: файли Java перевіряться заново.\n\n%v",
-		"Der Launcher hat sich gleich nach dem Start geschlossen. Öffne ihn noch einmal: Die Java-Dateien werden neu geprüft.\n\n%v",
-		"El lanzador se cerró justo después de iniciarse. Ábrelo otra vez: se volverán a comprobar los archivos de Java.\n\n%v"},
+	"Лаунчер закрылся сразу после запуска. Открой его ещё раз: файлы Java проверятся заново.\nЕсли это окно появится снова, пришли его снимок сюда: %s\n\n%v": {
+		"The launcher closed right after starting. Open it again: the Java files will be checked anew.\nIf this window appears again, send a screenshot of it here: %s\n\n%v",
+		"Лаунчер закрився одразу після запуску. Відкрий його ще раз: файли Java перевіряться заново.\nЯкщо це вікно з’явиться знову, надішли його знімок сюди: %s\n\n%v",
+		"Der Launcher hat sich gleich nach dem Start geschlossen. Öffne ihn noch einmal: Die Java-Dateien werden neu geprüft.\nErscheint dieses Fenster wieder, schick einen Screenshot davon hierher: %s\n\n%v",
+		"El lanzador se cerró justo después de iniciarse. Ábrelo otra vez: se volverán a comprobar los archivos de Java.\nSi esta ventana aparece de nuevo, envía una captura aquí: %s\n\n%v"},
 	"сервер ответил: %s": {
 		"the server answered: %s",
 		"сервер відповів: %s",
