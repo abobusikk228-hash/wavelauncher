@@ -121,6 +121,15 @@ final class JoinDialog extends JDialog {
         int mine = request;
         Ui.bg(() -> Tunnel.look(invite.server), w -> {
             if (mine != request) return;
+            // Друг может открыть или закрыть мир в любую минуту, поэтому, пока окно открыто, спрашиваем снова
+            if (w != Tunnel.World.GONE) {
+                Timer again = new Timer(4_000, x -> {
+                    if (mine == request && isShowing()) look();
+                });
+                again.setRepeats(false);
+                again.start();
+            }
+            if (w == world) return;
             world = w;
             found.removeAll();
             found.add(card(), "wmin 0");

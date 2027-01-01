@@ -4,7 +4,13 @@
 
 A free, open source launcher for Minecraft: Java Edition on Windows, Linux and macOS. Every instance lives in its own folder with its own game version, mods, worlds and settings.
 
-![Wavelauncher main window](docs/christmas.png)
+![Wavelauncher main window](docs/main.jpg)
+
+<details><summary>Light theme</summary>
+
+![Light theme](docs/light.jpg)
+
+</details>
 
 ## Download
 
@@ -25,23 +31,25 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - a virus check: mods, resource packs and shaders are looked through before they are installed and before the game starts;
 - a mod check before the game starts: if mods conflict, the launcher finds versions that work together;
 - `.mrpack` modpacks: open and export;
-- inviting a friend: a code gives them the same instance and takes them to your server;
+- a list of servers from all your instances: who is playing now, one button to join, and a catalog to find new ones;
+- playing with a friend in your own world, without a server, hosting or Radmin VPN;
+- inviting a friend: a code gives them the same instance and takes them to your world or server;
 - creating worlds in the launcher and joining them directly;
 - world backups before and after playing;
 - a skin editor: build a skin from parts, paint it on a 3D figure or open an image;
 - the Ely.by and LittleSkin catalogs of ready skins: search, topics and the skin of any player by nickname;
 - skins of other players on servers that do not check the license, including players on other launchers;
-- winter decorations from December 1 to January 14, which can be turned off;
+- a winter forest from Minecraft with falling snow in the background, and Christmas decorations from December 1 to January 14; both can be turned off;
 - five languages: English, Russian, Ukrainian, German and Spanish;
 - the game log with explanations of common crashes.
 
-![Skin editor](docs/skin-editor.png)
+![Skin editor](docs/skin-editor.jpg)
 
 ## Virus check
 
 Viruses for Minecraft usually pretend to be mods and cheats. So everything that comes into an instance from Modrinth, from a file, by a friend's code or with an `.mrpack` is first put aside and checked. The files get into their places only if nothing is wrong.
 
-![The launcher found a virus in a mod](docs/virus.png)
+![The launcher found a virus in a mod](docs/virus.jpg)
 
 The check runs nothing. It reads the file and looks for what a mod should not have:
 
@@ -58,19 +66,44 @@ On Windows new files are also scanned by the built-in antivirus if it is on.
 - **Files you put into the folder yourself** are checked when the game starts. To check the whole instance, open **… → Check for viruses**.
 - **What other antiviruses say** opens the page of the file on [VirusTotal](https://www.virustotal.com) in the browser. The file itself is not sent there. If they do not know it yet, the page is empty.
 
-![A suspicious file: you decide](docs/virus-suspect.png)
+![A suspicious file: you decide](docs/virus-suspect.jpg)
 
 **The check is not a full guarantee.** A well hidden virus can get past it and past the antivirus, so take mods only from places you trust. The check can be turned off in **Settings → Safety**.
 
-## Inviting a friend
+## Servers
 
-**Invite a friend** on the page of an instance makes a code. It holds the game version, the loader, the enabled mods, resource packs and shaders in the same versions and the server address. Send it in any messenger.
+The **Servers** page shows the servers from the lists of all your instances: how many people are playing, the response time and the **Play** button, which starts the right instance and joins at once.
 
-![Invite a friend](docs/invite.png)
+![Server list](docs/servers.jpg)
 
-Your friend opens Wavelauncher, presses **Join a friend by code** and pastes the whole message. The launcher installs the same instance, starts the game and joins the server.
+**Find a new one** opens the server catalog of [Modrinth](https://modrinth.com/discover/servers). You can keep only servers that need no license, servers in your language, and servers with or without mods. If a server has its own modpack, the launcher installs it and checks it for viruses.
 
-- **The server has to be reachable for your friend.** Addresses like `192.168.0.5` work only inside one network, for example over Radmin VPN. A single-player world cannot be joined by code.
+The servers are added to the catalog by their owners. The launcher does not check who runs them, so do not use a password there that you use anywhere else.
+
+## Playing with a friend without a server
+
+Your friend can join your ordinary single-player world:
+
+1. Press **Invite a friend** on the page of the instance and choose **To my world**. Send the invitation in any messenger.
+2. Press **Play**, enter the world and open it to LAN. The launcher shows which buttons to press, they differ between versions.
+3. Your friend opens Wavelauncher, presses **Join a friend by code** and pastes the whole message. They get the same instance, and the game joins you.
+
+![Invite a friend to your world](docs/invite.jpg)
+
+You need no server, no hosting, no Radmin VPN and no router settings: the connection goes through the free [e4mc](https://e4mc.link) service. It works from Minecraft 1.7.6, with a license and without one, also when only one of you has it.
+
+- **Keep the launcher and the world open while you play.** If the launcher is closed, the address disappears, and next time your friend needs a new invitation.
+- **Anyone who has the code can join,** so send it only to friends. The **Stop letting friends in** button closes the world to them.
+- e4mc is run by other people. If it does not work, the launcher says so and keeps trying.
+- What the service sees is described in [PRIVACY.md](PRIVACY.md).
+
+## Inviting a friend to a server
+
+**Invite a friend** on the page of an instance makes a code. It holds the game version, the loader, the enabled mods, resource packs and shaders in the same versions and the address. To play on a server instead of your world, choose **To a server** and enter its address.
+
+![Your friend pasted the invitation](docs/join.jpg)
+
+- **The server has to be reachable for your friend.** Addresses like `192.168.0.5` work only inside one network, for example over Radmin VPN.
 - **Mods come from Modrinth.** Files that are not there do not fit into the code. The launcher names them to both of you, and you have to pass them on separately.
 - **When your mods change,** send a new code: your friend's instance is updated, and their worlds, settings and own mods stay.
 - Mod settings and worlds are not in the code.
@@ -81,7 +114,7 @@ The code is not uploaded anywhere, everything is inside it. Anyone who has it ca
 
 **Find a ready one** on the skins page opens the skin catalogs. A skin from there can be put on, saved or changed in the editor.
 
-![Catalog of ready skins](docs/skin-catalog.png)
+![Catalog of ready skins](docs/skin-catalog.jpg)
 
 - **[Ely.by](https://ely.by/skins)**: search by tags in English and Russian.
 - **[LittleSkin](https://littleskin.cn/skinlib)**: a large Chinese catalog with a lot of anime. Names are in Chinese and English, so search with an English word or pick a topic.
@@ -163,4 +196,4 @@ There is no telemetry, no advertising and no analytics. Which services the launc
 
 Wavelauncher is free software under the [GNU General Public License, version 3](LICENSE). Bundled components keep their own licenses, see [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Wavelauncher is not affiliated with Mojang, Microsoft, Modrinth, Ely.by, LittleSkin or TLauncher. Minecraft is a trademark of Mojang Synergies AB.
+Wavelauncher is not affiliated with Mojang, Microsoft, Modrinth, e4mc, Ely.by, LittleSkin or TLauncher. Minecraft is a trademark of Mojang Synergies AB.

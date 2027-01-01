@@ -1,5 +1,7 @@
 """Друг заходит в мир через настоящий узел e4mc. Запуск: relay.py Wavelauncher.jar [java]; без java ищет ту, что скачал лаунчер."""
-import glob, json, os, re, socket, struct, subprocess, sys, threading, time
+import functools, glob, json, os, re, socket, struct, subprocess, sys, threading, time
+
+print = functools.partial(print, flush=True)
 
 def number(v):
     b = b''
@@ -57,7 +59,7 @@ try:
     host = None
     for l in p.stdout:
         l = l.decode(errors='replace').strip()
-        print(l, flush=True)
+        print(l)
         m = re.search(r'[a-z0-9-]+(\.[a-z0-9-]+){2,}', l)
         if m and not l.startswith('Picked up'): host = m[0]; break
     assert host, 'no address'
