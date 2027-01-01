@@ -1,6 +1,7 @@
 name: Release
 
-# Метка вида v1.5.0 собирает черновик выпуска. Публикует его человек.
+# Метка вида v1.5.0 собирает файлы выпуска. Если выпуск уже создан на сайте, они
+# прикладываются к нему, а если нет, появляется черновик. Публикует всегда человек.
 on:
   push:
     tags: ['v*']
@@ -102,7 +103,7 @@ jobs:
           $s = Get-AuthenticodeSignature files/Wavelauncher.exe
           $s | Format-List Status, StatusMessage, SignerCertificate
           if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'SignPath Foundation') { exit 1 }
-      - name: Draft release
+      - name: Release files
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -119,4 +120,10 @@ jobs:
             ''
             "[Code signing policy]($home_#code-signing-policy) · [Privacy policy]($home_/blob/main/PRIVACY.md)"
           ) -join "`n"
-          gh release create $env:GITHUB_REF_NAME Wavelauncher.exe Wavelauncher.jar SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "Wavelauncher $env:VERSION" --notes $notes
+          $files = 'Wavelauncher.exe', 'Wavelauncher.jar', 'SHA256SUMS.txt'
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "Wavelauncher $env:VERSION" --notes $notes
+          }
