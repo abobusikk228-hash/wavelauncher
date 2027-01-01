@@ -59,6 +59,8 @@ Wavelauncher has no installer. It does not write to the registry, does not start
 | macOS | `~/Library/Application Support/Wavelauncher` |
 | Linux | `~/.local/share/wavelauncher` |
 
+On Windows the folder is `C:\ProgramData\Wavelauncher-…` if the user name has letters that are not in the system encoding (for example a Russian name on English Windows): Java cannot open files from such a folder. Other users of the computer have no access to it.
+
 If there is a folder named `wavelauncher-data` next to the program, it is used instead.
 
 To uninstall, delete the program file and this folder. **The folder also holds your worlds**, so copy the ones you want to keep from `instances` first.

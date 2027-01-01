@@ -2,8 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
-	"os"
 	"runtime"
 	"sync"
 	"syscall"
@@ -43,7 +41,6 @@ var (
 	getModule        = kernel32.NewProc("GetModuleHandleW")
 	getCodePage      = kernel32.NewProc("GetACP")
 	toCodePage       = kernel32.NewProc("WideCharToMultiByte")
-	getShortPath     = kernel32.NewProc("GetShortPathNameW")
 )
 
 const (
@@ -137,25 +134,6 @@ func fits(path string) bool {
 	var lost int32
 	n, _, _ := toCodePage.Call(0, noBestFit, uintptr(unsafe.Pointer(utf(path))), ^uintptr(0), 0, 0, 0, uintptr(unsafe.Pointer(&lost)))
 	return n != 0 && lost == 0
-}
-
-// plainPath заменяет путь коротким (C:\Users\D1A9~1\…), если Java не поймёт обычный:
-// например, имя пользователя русское, а сама Windows английская.
-func plainPath(path string) (string, error) {
-	if fits(path) {
-		return path, nil
-	}
-	if err := os.MkdirAll(path, 0o755); err != nil {
-		return "", err
-	}
-	buf := make([]uint16, 1024)
-	n, _, _ := getShortPath.Call(uintptr(unsafe.Pointer(utf(path))), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-	if n > 0 && int(n) < len(buf) {
-		if short := syscall.UTF16ToString(buf[:n]); fits(short) {
-			return short, nil
-		}
-	}
-	return "", fmt.Errorf(tr("Java не сможет открыть папку %s: в её имени есть буквы, которых нет в кодировке этой Windows.\n\nПоложи Wavelauncher.exe в папку с латинским именем, например C:\\Games, и создай рядом с ним пустую папку wavelauncher-data. Всё будет храниться в ней."), path)
 }
 
 func showError(text string) {

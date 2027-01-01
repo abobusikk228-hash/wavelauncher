@@ -54,3 +54,19 @@ func TestUpdateIsChecked(t *testing.T) {
 		}
 	}
 }
+
+func TestReason(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "start.log")
+	for text, want := range map[string]string{
+		"": "",
+		"Picked up JAVA_TOOL_OPTIONS: -Da=b\r\nError: A JNI error has occurred\r\nException in thread \"main\" java.lang.UnsatisfiedLinkError: net.dll\r\n\tat a.b(C.java)\r\n": "Exception in thread \"main\" java.lang.UnsatisfiedLinkError: net.dll",
+		"Error occurred during initialization of VM\nInitial heap size set to a larger value than the maximum heap size\n":                                                      "Error occurred during initialization of VM",
+	} {
+		if err := os.WriteFile(log, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := reason(log); got != want {
+			t.Errorf("reason(%q) = %q", text, got)
+		}
+	}
+}
