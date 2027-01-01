@@ -9,6 +9,8 @@ public final class App {
     private static final Properties PROPS = load();
     public static final String VERSION = PROPS.getProperty("version", "dev");
     public static final String CLIENT_ID = PROPS.getProperty("microsoft.clientId", "").strip();
+    /** Где искать новые версии: владелец/репозиторий на GitHub. */
+    public static final String REPOSITORY = PROPS.getProperty("github.repository", "").strip();
 
     private App() {}
 

@@ -38,7 +38,8 @@ var (
 	getDpi           = user32.NewProc("GetDpiForSystem")
 	createFont       = gdi32.NewProc("CreateFontW")
 	initControls     = comctl32.NewProc("InitCommonControls")
-	findWindow       = user32.NewProc("FindWindowW")
+	findWindow       = user32.NewProc("FindWindowExW")
+	getWindowProcess = user32.NewProc("GetWindowThreadProcessId")
 	getModule        = kernel32.NewProc("GetModuleHandleW")
 	getCodePage      = kernel32.NewProc("GetACP")
 	toCodePage       = kernel32.NewProc("WideCharToMultiByte")
@@ -109,10 +110,22 @@ func utf(s string) *uint16 {
 	return r
 }
 
-// launcherVisible сообщает, открылось ли окно лаунчера (так Java называет класс своих окон).
-func launcherVisible() bool {
-	h, _, _ := findWindow.Call(uintptr(unsafe.Pointer(utf("SunAwtFrame"))), uintptr(unsafe.Pointer(utf("Wavelauncher"))))
-	return h != 0
+// launcherVisible сообщает, открыл ли процесс pid окно лаунчера (так Java называет класс своих окон).
+// Окна других процессов не в счёт: при обновлении прежний лаунчер закрывается не сразу.
+func launcherVisible(pid int) bool {
+	class, title := utf("SunAwtFrame"), utf("Wavelauncher")
+	var h uintptr
+	for {
+		h, _, _ = findWindow.Call(0, h, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)))
+		if h == 0 {
+			return false
+		}
+		var owner uint32
+		getWindowProcess.Call(h, uintptr(unsafe.Pointer(&owner)))
+		if int(owner) == pid {
+			return true
+		}
+	}
 }
 
 // fits: можно ли записать путь в кодировке системы. Java принимает пути только в ней.

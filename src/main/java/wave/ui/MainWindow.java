@@ -33,6 +33,11 @@ public final class MainWindow {
     private JPanel center, tasks;
     private JComponent page;
     private JComponent toast;
+    /** Новая версия лаунчера, о которой сказано внизу окна; null, если её нет или о ней просили не напоминать. */
+    private Updater.Release update;
+    /** Она уже скачана и ждёт перезапуска. */
+    private boolean updateReady;
+    private JComponent updateBar;
 
     static MainWindow get() {
         return self;
@@ -55,7 +60,7 @@ public final class MainWindow {
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override public void windowClosing(WindowEvent e) {
-                close();
+                close(false);
             }
         });
         instances = Instance.all();
@@ -72,6 +77,7 @@ public final class MainWindow {
         frame.setSize(Math.min(screen.width, s.windowWidth > 0 ? s.windowWidth : 1160), Math.min(screen.height, s.windowHeight > 0 ? s.windowHeight : 760));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+        greet(s);
     }
 
     /** Меняет язык и запоминает его. Окно после этого надо собрать заново. */
@@ -90,6 +96,11 @@ public final class MainWindow {
         center.setOpaque(false);
         tasks = new JPanel(new MigLayout("insets 0, gap 0, wrap", "[grow,fill]"));
         tasks.setOpaque(false);
+        tasks.addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) {
+                if (toast != null) lift(toast);
+            }
+        });
         center.add(tasks, BorderLayout.SOUTH);
         root.add(shelf, BorderLayout.WEST);
         root.add(center, BorderLayout.CENTER);
@@ -97,6 +108,7 @@ public final class MainWindow {
         frame.setContentPane(root);
         page = null;
         refresh();
+        showUpdate();
     }
 
     void retheme() {
@@ -108,7 +120,8 @@ public final class MainWindow {
         frame.repaint();
     }
 
-    private void close() {
+    /** again: закрыться, чтобы открыться уже новой версией. */
+    private void close(boolean again) {
         long playing = sessions.values().stream().filter(Session::running).count();
         boolean later = instances.stream().anyMatch(i -> session(i).running() && Worlds.wantsAfter(i));
         if (playing > 0 && !Ui.confirm(frame, t("Игра ещё идёт"), t("Если закрыть лаунчер, игра продолжит работать, но журнал и время игры не сохранятся.") + (later ? " " + t("Копии мира после игры тоже не будет.") : "") + (Costume.worn(Account.active()) != null ? " " + t("Скин из лаунчера в ней пропадёт.") : ""), t("Закрыть лаунчер"))) return;
@@ -120,6 +133,14 @@ public final class MainWindow {
             s.windowHeight = frame.getHeight();
         }
         s.save();
+        if (again) try {
+            Updater.restart();
+        } catch (java.io.IOException e) {
+            e.printStackTrace();
+            refresh();
+            toast(t("Сам перезапуститься лаунчер не смог. Закрой его и открой снова"), true);
+            return;
+        }
         sessions.values().forEach(x -> {
             if (x.job != null) x.job.cancel();
         });
@@ -410,10 +431,94 @@ public final class MainWindow {
         if (page instanceof InstancePage p && p.instance == in) p.sync();
     }
 
+    // ---------- Обновление лаунчера ----------
+
+    /** Говорит, чем закончилось прошлое обновление, и ищет следующее. */
+    private void greet(Settings s) {
+        String failed = Updater.failed();
+        if (failed != null) {
+            toast(t("Версия {0} не открылась, поэтому работает прежняя", failed), true);
+            s.badUpdate = failed;
+            try {
+                Updater.forget();
+            } catch (java.io.IOException e) {
+                e.printStackTrace();
+            }
+        } else if (s.version != null && VersionOrder.compare(App.VERSION, s.version) > 0) toast(t("Лаунчер обновлён до версии {0}", App.VERSION), false);
+        if (failed != null || !App.VERSION.equals(s.version)) {
+            s.version = App.VERSION;
+            s.save();
+        }
+        if (s.updates) Ui.bg(() -> Updater.find(false), r -> {
+            if (r != null && !r.version().equals(s.badUpdate)) offer(r);
+        }, Throwable::printStackTrace);
+    }
+
+    void checkUpdate() {
+        task(t("Проверяю обновления лаунчера"), job -> Updater.find(true), r -> {
+            if (r == null) toast(t("У тебя последняя версия лаунчера"), false);
+            else offer(r);
+        });
+    }
+
+    private void offer(Updater.Release r) {
+        if (update != null && updateReady && update.version().equals(r.version())) return;
+        update = r;
+        updateReady = false;
+        showUpdate();
+    }
+
+    /** Полоса внизу окна: вышла новая версия или она уже скачана. */
+    private void showUpdate() {
+        if (tasks == null) return;
+        if (updateBar != null) tasks.remove(updateBar);
+        updateBar = null;
+        if (update != null) {
+            Updater.Release r = update;
+            JPanel bar = new JPanel(new MigLayout("insets 8 24 8 16", "[grow]12[]8[]6[]", "[]"));
+            bar.setBackground(Theme.mix(Theme.raised, Theme.accent, .16));
+            bar.add(Ui.label(updateReady ? t("Версия {0} скачана и откроется после перезапуска", r.version()) : t("Вышла новая версия лаунчера: {0}", r.version()), Theme.bold(13.5f), Theme.text), "wmin 0");
+            bar.add(Ui.button(t("Что нового"), "external", () -> Ui.browse(r.page())));
+            bar.add(updateReady ? Ui.main(t("Перезапустить"), "refresh", () -> close(true))
+                    : Updater.able() ? Ui.main(t("Обновить"), "download", this::installUpdate)
+                    : Ui.main(t("Скачать"), "download", () -> Ui.browse(r.page())));
+            bar.add(Ui.iconButton("x", t("Не сейчас"), () -> {
+                update = null;
+                showUpdate();
+            }));
+            tasks.add(updateBar = bar, 0);
+        }
+        tasks.revalidate();
+        tasks.repaint();
+    }
+
+    private void installUpdate() {
+        Updater.Release r = update;
+        update = null;
+        showUpdate();
+        task(t("Скачиваю версию {0}", r.version()), job -> {
+            Updater.install(r, job);
+            return null;
+        }, x -> {
+            update = r;
+            updateReady = true;
+            // Чужое дело перезапуском не прерываем: человек нажмёт кнопку, когда освободится
+            boolean busy = tasks.getComponentCount() > 0 || Arrays.stream(frame.getOwnedWindows()).anyMatch(Window::isShowing)
+                    || sessions.values().stream().anyMatch(s -> s.job != null || s.running());
+            showUpdate();
+            if (!busy) close(true);
+        }, () -> offer(r));
+    }
+
     // ---------- Фоновые дела ----------
 
     /** Долгое дело с полосой внизу окна и кнопкой отмены. */
     <T> void task(String title, Work<T> work, Consumer<T> done) {
+        task(title, work, done, () -> { });
+    }
+
+    /** failed выполняется и после ошибки, и после отмены. */
+    private <T> void task(String title, Work<T> work, Consumer<T> done, Runnable failed) {
         Job job = new Job();
         job.stage(title);
         TaskBar bar = new TaskBar(job);
@@ -424,6 +529,7 @@ public final class MainWindow {
             done.accept(r);
         }, t -> {
             finish(bar);
+            failed.run();
             if (!(t instanceof CancellationException)) {
                 t.printStackTrace();
                 toast(Ui.reason(t), true);
@@ -485,13 +591,20 @@ public final class MainWindow {
         layers.add(c, JLayeredPane.POPUP_LAYER);
         Dimension d = c.getPreferredSize();
         int h = Math.max(d.height, t.getPreferredSize().height + 24);
-        c.setBounds((layers.getWidth() - d.width) / 2, layers.getHeight() - h - 24, d.width, h);
+        c.setSize(d.width, h);
+        lift(c);
         c.validate();
         toast = c;
         layers.repaint();
         Timer timer = new Timer(error ? 12_000 : 5_000, e -> hide(c));
         timer.setRepeats(false);
         timer.start();
+    }
+
+    /** Ставит сообщение внизу окна, но над полосами: на них кнопки. */
+    private void lift(JComponent c) {
+        JLayeredPane layers = frame.getLayeredPane();
+        c.setLocation((layers.getWidth() - c.getWidth()) / 2, layers.getHeight() - c.getHeight() - 24 - (tasks == null ? 0 : tasks.getHeight()));
     }
 
     private void hide(JComponent c) {

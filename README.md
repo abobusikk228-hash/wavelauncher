@@ -13,6 +13,8 @@ Get the latest version from the [Releases page](https://github.com/abobusikk228-
 - **Windows 10 and 11 (64-bit).** Run `Wavelauncher.exe`. On the first start it downloads Java from Mojang (about 100 MB) into its own data folder. No administrator rights are needed.
 - **Linux and macOS.** Java 17 or newer is required: `java -jar Wavelauncher.jar`. The launcher downloads the right Java for the game itself.
 
+When a new version comes out, the launcher offers to update itself, see [Updates](#updates).
+
 Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `Get-FileHash Wavelauncher.exe` in PowerShell and compare the result.
 
 ## Features
@@ -30,6 +32,16 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - the game log with explanations of common crashes.
 
 ![Skin editor](docs/skin-editor.png)
+
+## Updates
+
+On start the launcher asks GitHub whether there is a newer release. If there is, it shows a bar with an **Update** button. Nothing is downloaded until you press it. The launcher then downloads `Wavelauncher.jar` of the new release, compares its SHA-256 with the one GitHub reports, tries to start it and restarts.
+
+- `Wavelauncher.exe` itself is not changed: the new version is stored in the data folder, and the program opens it instead of the built-in one. If the new version does not open, the built-in one is used again.
+- On Linux and macOS `Wavelauncher.jar` is replaced. On Windows a separately started `Wavelauncher.jar` only shows a link to the new version.
+- The check on start can be turned off in the settings.
+
+Versions before 1.6.0 cannot update themselves and have to be downloaded once by hand.
 
 ## Accounts
 

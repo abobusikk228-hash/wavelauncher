@@ -31,8 +31,14 @@ public final class Main {
         System.setProperty("swing.aatext", "true");
         System.setProperty("apple.awt.application.name", App.NAME);
         SwingUtilities.invokeLater(() -> {
-            Theme.apply(Settings.get().dark);
-            MainWindow.open();
+            try {
+                Theme.apply(Settings.get().dark);
+                MainWindow.open();
+            } catch (Throwable e) {
+                // Иначе Java закроется молча, а Wavelauncher.exe не узнает, что окно не открылось
+                e.printStackTrace();
+                System.exit(1);
+            }
         });
     }
 

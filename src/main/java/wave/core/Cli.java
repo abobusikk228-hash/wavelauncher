@@ -14,6 +14,7 @@ public final class Cli {
               --launch <название> [--nick <ник>] [--world <папка мира>] [--server <адрес>]
               --check <название>                  проверить, уживаются ли моды
               --fix <название>                    подобрать моды, которые уживаются
+              --update                            обновить сам лаунчер
               --help                              эта справка
             Без параметров открывается окно лаунчера.
             """);
@@ -88,6 +89,21 @@ public final class Cli {
                 ModFixer.Plan plan = ModFixer.plan(in, bad, Map.of(), job);
                 ModFixer.apply(in, plan, job);
                 plan.changes().forEach(c -> System.out.println("  " + c.text()));
+            }
+            case "--update" -> {
+                Updater.Release r = Updater.find(true);
+                if (r == null) {
+                    System.out.println(t("У тебя последняя версия лаунчера"));
+                    return 0;
+                }
+                if (!Updater.able()) {
+                    System.out.println(t("Вышла новая версия лаунчера: {0}", r.version()) + "\n" + r.page());
+                    return 1;
+                }
+                Job job = new Job();
+                watch(job);
+                Updater.install(r, job);
+                System.out.println(t("Версия {0} откроется при следующем запуске", r.version()));
             }
             default -> {
                 return help(a.get(0).equals("--help") ? 0 : 2);

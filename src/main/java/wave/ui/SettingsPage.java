@@ -99,6 +99,19 @@ final class SettingsPage extends JPanel {
         Fields.row(login, t("ID приложения"), t("Номер лаунчера в Azure. Как получить, написано в окне входа"), id, "h 34!, wmax 420");
         c.add(login, "gaptop 14");
 
+        if (Updater.known()) {
+            JPanel fresh = Fields.section(t("Обновления лаунчера"));
+            JPanel now = Ui.panel("insets 0", "[]16[]", "");
+            now.add(Ui.body(App.VERSION));
+            now.add(Ui.button(t("Проверить обновления"), "refresh", win::checkUpdate));
+            Fields.row(fresh, t("Установлена версия"), null, now, "growx 0");
+            Fields.row(fresh, t("При запуске"), null, Fields.onOff(s.updates, t("Проверять, не вышла ли новая версия"), on -> {
+                s.updates = on;
+                s.save();
+            }), "");
+            c.add(fresh, "gaptop 14");
+        }
+
         JPanel files = Fields.section(t("Файлы"));
         JPanel dir = Ui.panel("insets 0", "[grow,fill]12[]", "");
         JTextArea path = Ui.text(Dirs.ROOT.toString(), Theme.text);

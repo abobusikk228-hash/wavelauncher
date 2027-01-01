@@ -32,6 +32,12 @@ public final class Settings {
     public boolean snow = true;
     /** Кисть редактора скинов красит с лёгкой неровностью. */
     public boolean roughBrush = true;
+    /** Проверять при запуске, не вышла ли новая версия лаунчера. */
+    public boolean updates = true;
+    /** Версия, которая открывалась в прошлый раз. */
+    public String version;
+    /** Обновление, которое на этом компьютере не открылось: само оно больше не предлагается. */
+    public String badUpdate;
 
     public static synchronized Settings get() {
         if (current == null) {

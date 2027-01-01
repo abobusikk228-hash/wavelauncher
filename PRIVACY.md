@@ -2,10 +2,11 @@
 
 [По-русски](#политика-конфиденциальности)
 
-Wavelauncher has no servers of its own. It collects no statistics, sends no telemetry and shows no advertising. It connects only to the services needed for what you do in it:
+Wavelauncher has no servers of its own. It collects no statistics, sends no telemetry and shows no advertising. It connects only to the services needed for what you do in it and to GitHub for its own updates:
 
 | Service | When | What is sent |
 | --- | --- | --- |
+| GitHub (`github.com`) | on start, to see whether there is a new version of the launcher (can be turned off in the settings), and when you update it | requests for the release description and the file |
 | Mojang (`mojang.com`, `minecraft.net`) | choosing, installing and starting the game, installing Java | requests for the files |
 | Fabric, Quilt, NeoForge, Forge | installing a mod loader | the game and loader version |
 | Modrinth (`modrinth.com`) | searching, installing, checking and updating mods and other content | search text, project IDs and checksums of the mod files in the instance |
@@ -22,10 +23,11 @@ The launcher transfers nothing to other networked systems apart from the request
 
 # Политика конфиденциальности
 
-У Wavelauncher нет своих серверов. Он не собирает статистику, ничего не отправляет разработчикам и не показывает рекламу. Лаунчер обращается только к тем службам, которые нужны для твоих действий:
+У Wavelauncher нет своих серверов. Он не собирает статистику, ничего не отправляет разработчикам и не показывает рекламу. Лаунчер обращается только к тем службам, которые нужны для твоих действий, и к GitHub за своими обновлениями:
 
 | Служба | Когда | Что отправляется |
 | --- | --- | --- |
+| GitHub (`github.com`) | при запуске, чтобы узнать, нет ли новой версии лаунчера (выключается в настройках), и при обновлении | запросы описания выпуска и файла |
 | Mojang (`mojang.com`, `minecraft.net`) | выбор, установка и запуск игры, установка Java | запросы файлов |
 | Fabric, Quilt, NeoForge, Forge | установка загрузчика модов | версия игры и загрузчика |
 | Modrinth (`modrinth.com`) | поиск, установка, проверка и обновление модов и другого содержимого | текст поиска, номера проектов и контрольные суммы файлов модов из сборки |

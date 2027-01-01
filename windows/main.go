@@ -1,5 +1,5 @@
 // Wavelauncher.exe: ставит себе Java, если её ещё нет, и открывает лаунчер.
-// Сам лаунчер (Wavelauncher.jar) лежит внутри этого файла.
+// Сам лаунчер (Wavelauncher.jar) лежит внутри этого файла, а его обновления в папке данных.
 package main
 
 import (
@@ -77,7 +77,9 @@ func run(home string) error {
 	if err != nil {
 		return err
 	}
-	program, err := unpack(filepath.Join(home, "launcher"))
+	dir := filepath.Join(home, "launcher")
+	next := readUpdate(dir)
+	program, err := unpack(dir, next)
 	if err != nil {
 		return fmt.Errorf(tr("Не получилось записать файлы лаунчера в %s.\n\n%v"), home, err)
 	}
@@ -91,9 +93,35 @@ func run(home string) error {
 			return fmt.Errorf(tr("Не получилось скачать Java, без неё лаунчер не откроется.\nПроверь интернет и запусти его ещё раз.\n\n%v"), err)
 		}
 	}
+	failed := ""
+	if next != nil {
+		if open(javaw, home, filepath.Join(dir, next.File), "") == nil {
+			return nil
+		}
+		// Новая версия не открылась. Прежняя скажет об этом и больше её не предложит
+		failed = next.Version
+	}
+	err = open(javaw, home, program, failed)
+	var c crash
+	if errors.As(err, &c) {
+		// Повреждённую Java проверим и докачаем при следующем запуске
+		os.Remove(filepath.Join(java, ".installed"))
+		return fmt.Errorf(tr("Лаунчер закрылся сразу после запуска. Открой его ещё раз: файлы Java проверятся заново.\n\n%v"), c.error)
+	}
+	return err
+}
+
+// crash: лаунчер закрылся раньше, чем показал окно.
+type crash struct{ error }
+
+// open запускает лаунчер и ждёт его окна. failed: версия, которая перед этим не открылась.
+func open(javaw, home, program, failed string) error {
 	args := append([]string{"-Xmx512m", "-Dwave.home=" + home, "-jar", program}, os.Args[1:]...)
 	cmd := exec.Command(javaw, args...)
 	cmd.Dir = home
+	// Путь к себе передаём через среду: в параметрах Java теряет буквы не из кодировки Windows
+	exe, _ := os.Executable()
+	cmd.Env = append(os.Environ(), "WAVE_EXE="+exe, "WAVE_FAILED="+failed)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf(tr("Java не запустилась.\n\n%v"), err)
 	}
@@ -103,15 +131,14 @@ func run(home string) error {
 	// Пока окна лаунчера нет, следим за Java: если она упадёт, человек должен узнать почему
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
-	for end := time.Now().Add(time.Minute); time.Now().Before(end) && !launcherVisible(); {
+	for end := time.Now().Add(time.Minute); time.Now().Before(end) && !launcherVisible(cmd.Process.Pid); {
 		select {
 		case err := <-done:
-			if err != nil {
-				// Повреждённую Java проверим и докачаем при следующем запуске
-				os.Remove(filepath.Join(java, ".installed"))
-				return fmt.Errorf(tr("Лаунчер закрылся сразу после запуска. Открой его ещё раз: файлы Java проверятся заново.\n\n%v"), err)
+			// Закрыться до появления окна лаунчер может только из-за поломки, даже если Java ошибки не назвала
+			if err == nil {
+				err = errors.New("exit status 0")
 			}
-			return nil
+			return crash{err}
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
@@ -123,8 +150,8 @@ func exists(p string) bool {
 	return err == nil
 }
 
-// unpack кладёт лаунчер рядом с данными и убирает прежние версии.
-func unpack(dir string) (string, error) {
+// unpack кладёт вшитый лаунчер рядом с данными и убирает прежние версии, кроме скачанной новой.
+func unpack(dir string, next *update) (string, error) {
 	sum := sha1.Sum(jar)
 	name := "Wavelauncher-" + hex.EncodeToString(sum[:4]) + ".jar"
 	path := filepath.Join(dir, name)
@@ -142,7 +169,7 @@ func unpack(dir string) (string, error) {
 	}
 	old, _ := filepath.Glob(filepath.Join(dir, "Wavelauncher-*.jar"))
 	for _, f := range old {
-		if filepath.Base(f) != name {
+		if filepath.Base(f) != name && (next == nil || filepath.Base(f) != next.File) {
 			os.Remove(f) // открытый сейчас файл Windows удалить не даст, это не страшно
 		}
 	}

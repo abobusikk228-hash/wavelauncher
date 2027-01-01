@@ -22,15 +22,26 @@ public final class FileUtil {
     }
 
     public static MessageDigest sha1() {
+        return digest("SHA-1");
+    }
+
+    private static MessageDigest digest(String name) {
         try {
-            return MessageDigest.getInstance("SHA-1");
+            return MessageDigest.getInstance(name);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }
 
     public static String sha1(Path file) throws IOException {
-        MessageDigest md = sha1();
+        return sum(file, sha1());
+    }
+
+    public static String sha256(Path file) throws IOException {
+        return sum(file, digest("SHA-256"));
+    }
+
+    private static String sum(Path file, MessageDigest md) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
             byte[] buf = new byte[1 << 16];
             for (int n; (n = in.read(buf)) > 0; ) md.update(buf, 0, n);

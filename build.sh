@@ -16,6 +16,6 @@ cp build/libs/Wavelauncher.jar dist/
 cp build/libs/Wavelauncher.jar windows/
 cd windows
 x86_64-w64-mingw32-windres -O coff -i app.rc -o app_windows_amd64.syso
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "-s -w -H windowsgui" -o ../dist/Wavelauncher.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "-s -w -H windowsgui -X main.version=$version" -o ../dist/Wavelauncher.exe .
 rm -f Wavelauncher.jar app_windows_amd64.syso
 echo "Готово: dist/"
