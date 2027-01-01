@@ -35,7 +35,7 @@ final class GuardDialog extends JDialog {
             }
         };
         for (Guard.Report r : bad) rows.add(row(r));
-        p.add(Ui.scroll(rows, Theme.surface), "w 10, hmin 60");
+        p.add(Ui.scroll(rows), "w 10, hmin 60");
 
         JPanel foot = Ui.panel("insets 0 20 0 20", "push[]8[]8[]", "");
         if (when != When.NEW) foot.add(Ui.button(when == When.PLAY ? t("Отмена") : t("Закрыть"), null, this::dispose));

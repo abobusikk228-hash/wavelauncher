@@ -96,7 +96,7 @@ final class WorldDialog extends JDialog {
         }
         JPanel p = Ui.panel("insets 22 0 18 0, wrap, gap 0", "[" + width + "!,fill]", "[]18[grow,fill]12[]");
         p.add(head, "gapx 24 24");
-        p.add(Ui.scroll(body, Theme.surface), "w 10");
+        p.add(Ui.scroll(body), "w 10");
         p.add(foot, "gapx 24 24");
         d.setContentPane(SetupTab.wrap(p));
         Ui.onEscape(d);

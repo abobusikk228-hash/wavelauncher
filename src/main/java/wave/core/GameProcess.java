@@ -28,6 +28,7 @@ public final class GameProcess {
     private final String secret;
     private long total;
     private volatile boolean killed;
+    private volatile int lan;
 
     GameProcess(Instance instance, Process process, List<String> cmd, Account who) {
         this.instance = instance;
@@ -55,8 +56,49 @@ public final class GameProcess {
         });
     }
 
+    /** Порт, на котором игра открыла мир для сети; 0, пока мир закрыт. */
+    public int lan() {
+        return lan;
+    }
+
+    /**
+     * До 1.13 это «Started on 54321», потом «Started serving on 54321», с 26.4 «Published LAN server on port 54321».
+     * Слова разрешены с запасом: порт из них всё равно ещё проверяется.
+     */
+    private static final Pattern HEAD = Pattern.compile("^(?:\\[[^\\[\\]]*][ :/]*)+"), OPENED = Pattern.compile("(?:Started|Published|Opened|Serving)\\b[^<\\[]*?\\b(\\d{4,5})"),
+            CLOSED = Pattern.compile("Stopping (?:singleplayer )?server(?: as .*)?|Unpublishing .*");
+
+    /** Порт из строки журнала: -1, если мир закрыли, и 0, если она о другом. */
+    static int lan(String line) {
+        Matcher head = HEAD.matcher(line);
+        // Слова из чата тоже попадают в журнал, и написать там можно что угодно
+        if (!head.find() || head.group().contains("CHAT")) return 0;
+        String said = line.substring(head.end());
+        Matcher m = OPENED.matcher(said);
+        return m.matches() ? Integer.parseInt(m.group(1)) : CLOSED.matcher(said).matches() ? -1 : 0;
+    }
+
+    private void watch(String line) {
+        int port = lan(line);
+        if (port == 0) return;
+        lan = 0;
+        if (port < 0) return;
+        CompletableFuture.runAsync(() -> {
+            // Пускаем друга, только если на этом порту и правда отвечает игра
+            for (int i = 0; i < 10 && alive(); i++) try {
+                if (i > 0) Thread.sleep(500);
+                Ping.of("127.0.0.1:" + port);
+                lan = port;
+                return;
+            } catch (IOException | InterruptedException e) {
+                // игра ещё не готова отвечать
+            }
+        });
+    }
+
     private void add(Line l) {
         String text = secret == null ? l.text : l.text.replace(secret, "***");
+        watch(text);
         synchronized (lines) {
             lines.add(new Line(l.level, text));
             total++;

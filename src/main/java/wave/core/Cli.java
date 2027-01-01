@@ -15,6 +15,7 @@ public final class Cli {
               --check <название>                  проверить, уживаются ли моды
               --fix <название>                    подобрать моды, которые уживаются
               --scan <название>                   проверить файлы сборки на вирусы
+              --share <порт>                      дать другу адрес мира, открытого для сети на этом порту
               --update                            обновить сам лаунчер
               --help                              эта справка
             Без параметров открывается окно лаунчера.
@@ -102,6 +103,21 @@ public final class Cli {
                 r.bad().forEach(Cli::print);
                 System.out.println(r.antivirus() ? t("Проверено файлов: {0}, вместе с антивирусом Windows.", r.files()) : t("Проверено файлов: {0}.", r.files()));
                 return r.bad().isEmpty() ? 0 : 1;
+            }
+            case "--share" -> {
+                if (a.size() < 2 || !a.get(1).matches("[1-9]\\d{0,4}")) return help(2);
+                int port = Integer.parseInt(a.get(1));
+                Tunnel tunnel = new Tunnel(() -> port, () -> { });
+                Runtime.getRuntime().addShutdownHook(new Thread(tunnel::close));
+                String said = tunnel.await(new Job(), 30);
+                System.out.println(t("Друг может зайти на {0}", said));
+                System.out.println(t("Адрес работает, пока открыта эта программа."));
+                while (true) {
+                    Thread.sleep(500);
+                    // После обрыва связи узел даёт другой адрес
+                    String now = tunnel.address();
+                    if (now != null && !now.equals(said)) System.out.println(t("Друг может зайти на {0}", said = now));
+                }
             }
             case "--update" -> {
                 Updater.Release r = Updater.find(true);

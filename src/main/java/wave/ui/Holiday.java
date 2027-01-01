@@ -26,12 +26,17 @@ final class Holiday {
         return Settings.get().festive(LocalDate.now());
     }
 
+    /** Снег в меню есть и вне праздников, если за окном зимний лес. */
+    static boolean winter() {
+        return on() || Backdrop.on();
+    }
+
     // ---------- Движение ----------
 
     /** Перерисовывает компонент, пока он показан и праздник идёт. Вызывать из addNotify. */
     static void watch(JComponent c) {
         watching.add(c);
-        if (on() && Settings.get().snow && !timer.isRunning()) {
+        if (winter() && Settings.get().snow && !timer.isRunning()) {
             last = System.nanoTime();
             timer.start();
         }
@@ -43,7 +48,7 @@ final class Holiday {
     }
 
     private static void tick() {
-        if (!on() || !Settings.get().snow) {
+        if (!winter() || !Settings.get().snow) {
             timer.stop();
             return;
         }
@@ -53,7 +58,10 @@ final class Holiday {
         // Активного окна у Java нет, значит смотрят не на лаунчер
         if (KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow() == null) return;
         time += passed;
-        for (JComponent c : new ArrayList<>(watching)) if (c.isShowing()) c.repaint();
+        for (JComponent c : new ArrayList<>(watching)) if (c.isShowing()) {
+            if (c instanceof Backdrop b && Backdrop.on()) b.drift();
+            else if (!Backdrop.on()) c.repaint();
+        }
     }
 
     // ---------- Снег ----------
@@ -278,38 +286,19 @@ final class Holiday {
         g2.dispose();
     }
 
-    // ---------- Сугроб на полке ----------
+    // ---------- Двор на полке ----------
 
-    private static int drift(int x) {
-        return snap(4 * Math.sin(x * .031 + 1) + 3 * Math.sin(x * .083), DOT);
-    }
-
-    /** Низ полки: сугроб на этой высоте, а на нём, если есть место, снеговик, подарки и ёлка. Выше сугроба свободно free точек. */
-    static void yard(Graphics2D g, int w, int ground, int free) {
-        if (free >= height(TREE, DOT) + 14) {
-            stand(g, TREE, w - 38 - width(TREE, DOT), ground);
-            stand(g, GIFT, w - 38 - width(TREE, DOT) - 24, ground);
-            stand(g, SMALL_GIFT, w - 38 - width(TREE, DOT) - 50, ground);
-            stand(g, SNOWMAN, 28, ground);
-        }
-        Color top = Theme.dark ? Theme.mix(Theme.bg, WHITE, .85) : Color.WHITE, under = Theme.mix(Theme.bg, top, Theme.dark ? .3 : .55);
-        for (int x = 0; x < w; x += DOT) {
-            // К правому краю сугроб сходит на нет, чтобы не обрываться стеной
-            int left = (w - x) / DOT, y = ground, deep = 1 + (int) (BlockArt.noise(x / DOT / 3, 4, 8) * 2);
-            // Когда сборок много, остаётся ровная полоска, чтобы не закрывать последнюю из них
-            if (free >= 12) {
-                y += drift(x);
-                deep++;
-            }
-            deep = Math.min(left / 3, deep);
-            g.setColor(top);
-            g.fillRect(x, y, DOT, deep * DOT);
-            g.setColor(under);
-            g.fillRect(x, y + deep * DOT, DOT, DOT);
-        }
+    /** Снеговик, подарки и ёлка на нижней панели, если над ней свободно хотя бы столько точек. */
+    static void yard(Graphics2D g, int left, int w, int ground, int free) {
+        if (free < height(TREE, DOT) + 14) return;
+        int tree = left + w - 38 - width(TREE, DOT);
+        stand(g, TREE, tree, ground);
+        stand(g, GIFT, tree - 24, ground);
+        stand(g, SMALL_GIFT, tree - 50, ground);
+        stand(g, SNOWMAN, left + 28, ground);
     }
 
     private static void stand(Graphics2D g, String[] s, int x, int ground) {
-        sprite(g, s, x, ground + drift(x + width(s, DOT) / 2) - height(s, DOT) + 2 * DOT, DOT);
+        sprite(g, s, x, ground - height(s, DOT) + DOT, DOT);
     }
 }

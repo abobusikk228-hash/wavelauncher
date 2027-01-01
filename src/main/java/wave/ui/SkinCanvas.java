@@ -231,8 +231,8 @@ final class SkinCanvas extends Ui.Drawn {
         Graphics2D g2 = (Graphics2D) g.create();
         Theme.smooth(g2);
         int w = getWidth(), h = getHeight();
-        g2.setColor(Theme.surface);
-        g2.fillRoundRect(0, 0, w, h, 16, 16);
+        g2.setColor(Ui.sink());
+        g2.fillRoundRect(0, 0, w, h, 14, 14);
         if (flat) net(g2);
         else figure(g2, w, h);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);

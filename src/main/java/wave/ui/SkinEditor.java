@@ -58,7 +58,7 @@ final class SkinEditor extends JPanel implements SkinCanvas.Hand {
 
     /** fresh: скин ещё ни разу не сохраняли. */
     SkinEditor(MainWindow win, Costume skin, boolean fresh, boolean draw) {
-        super(new MigLayout("insets 14 20 16 16, gap 0", "[grow,fill]16[" + (SIDE + 18) + "!,fill]", "[]12[grow,fill]"));
+        super(new MigLayout("insets 30 16 16 16, gap 0", "[grow,fill]14[" + (SIDE + 34) + "!,fill]", "[]14[grow,fill]"));
         this.win = win;
         this.skin = skin;
         this.fresh = fresh;
@@ -70,13 +70,13 @@ final class SkinEditor extends JPanel implements SkinCanvas.Hand {
         if (skin.opened()) slot = Slot.HAT;
         refresh();
 
-        JPanel head = Ui.panel("insets 0", "[]8[grow,fill]12[]0[]12[]8[]", "[]");
-        head.add(Ui.iconButton("back", t("К списку скинов"), this::done));
+        JPanel head = new Ui.Shade("insets 0", "[]8[grow,fill]12[]4[]12[]8[]", "[]");
+        head.add(Ui.button("", "back", this::done).tip(t("К списку скинов")));
         name = Ui.field(skin.name, t("Название"));
         name.setFont(Theme.bold(15f));
         head.add(name, "h 36!, wmin 80, wmax 320");
-        undo = Ui.iconButton("undo", t("Отменить"), this::undo);
-        redo = Ui.iconButton("redo", t("Повторить"), this::redo);
+        undo = Ui.button("", "undo", this::undo).tip(t("Отменить"));
+        redo = Ui.button("", "redo", this::redo).tip(t("Повторить"));
         head.add(undo);
         head.add(redo);
         head.add(Ui.button(t("Готово"), null, this::done));
@@ -85,7 +85,8 @@ final class SkinEditor extends JPanel implements SkinCanvas.Hand {
         }));
         add(head, "spanx 2, wrap");
 
-        JPanel left = Ui.panel("insets 0, gap 0, wrap", "[grow,fill]", "[grow,fill]10[]");
+        Ui.Glass left = new Ui.Glass("insets 10, gap 0, wrap", "[grow,fill]", "[grow,fill]10[]");
+        left.snowy = true;
         left.add(canvas, "grow, wmin 200, hmin 200");
         JPanel foot = Ui.panel("insets 0", "[]push[]0[]0[]", "[]");
         arms = new Ui.Segments<>(v -> {
@@ -119,7 +120,8 @@ final class SkinEditor extends JPanel implements SkinCanvas.Hand {
         left.add(foot);
         add(left);
 
-        JPanel right = Ui.panel("insets 0, gap 0, wrap", "[grow,fill]", "[]12[grow,fill]");
+        Ui.Glass right = new Ui.Glass("insets 12 14 0 2, gap 0, wrap", "[grow,fill]", "[]12[grow,fill]");
+        right.snowy = true;
         Ui.Segments<Boolean> mode = new Ui.Segments<>(d -> {
             drawing = d;
             panel();
@@ -556,7 +558,7 @@ final class SkinEditor extends JPanel implements SkinCanvas.Hand {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.smooth(g2);
             boolean on = isSelected(), hot = getModel().isRollover();
-            g2.setColor(on ? Theme.mix(Theme.surface, Theme.accent, .3) : hot ? Theme.raised : Theme.surface);
+            g2.setColor(on ? Theme.mix(Theme.surface, Theme.accent, .3) : hot ? Ui.lift(.11) : Ui.sink());
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
             if (Ui.ring(this)) {
                 g2.setColor(Theme.accent);
@@ -602,7 +604,7 @@ final class SkinEditor extends JPanel implements SkinCanvas.Hand {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.smooth(g2);
-            g2.setColor(getModel().isRollover() ? Theme.mix(Theme.raised, Theme.text, .06) : on ? Theme.raised : Theme.surface);
+            g2.setColor(getModel().isRollover() ? Ui.lift(.19) : on ? Ui.lift(.14) : Ui.sink());
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
             if (image != null) {
                 Shape was = g2.getClip();

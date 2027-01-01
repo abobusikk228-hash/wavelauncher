@@ -285,6 +285,53 @@ public final class Modrinth {
         return new Page(items, (int) Json.num(r, "total_hits", items.size()));
     }
 
+    // ---------- Серверы ----------
+
+    /** Сервер из каталога. pack: номер версии сборки, с которой на него заходят, или null, если хватает обычной игры. offline: пускает без лицензии. */
+    public record Server(String id, String name, String about, String iconUrl, String address, boolean offline, String pack, List<String> games, String best, int online, int max) {}
+
+    public record ServerPage(List<Server> items, int total) {}
+
+    public enum Order { PLAYERS("minecraft_java_server.ping.data.players_online"), PLAYED("minecraft_java_server.verified_plays_2w");
+        final String index;
+
+        Order(String index) {
+            this.index = index;
+        }
+    }
+
+    /** offline: только те, куда пускают без лицензии; lang: только на этом языке; packs: true с модами, false без них. Всё три могут быть «неважно»: false и null. */
+    public static ServerPage servers(String query, boolean offline, String lang, Boolean packs, Order order, int offset) throws IOException {
+        List<List<String>> facets = new ArrayList<>();
+        facets.add(List.of("project_types:minecraft_java_server"));
+        if (offline) facets.add(List.of("categories:offline-mode"));
+        if (lang != null) facets.add(List.of("minecraft_server.languages:" + lang));
+        if (packs != null) facets.add(List.of("minecraft_java_server.content.kind:" + (packs ? "modpack" : "vanilla")));
+        JsonObject r = Net.json(API.replaceFirst("/v2$", "/v3") + "/search?limit=20&offset=" + offset + "&index=" + order.index + "&query=" + enc(query) + "&facets=" + enc(new Gson().toJson(facets))).getAsJsonObject();
+        List<Server> items = new ArrayList<>();
+        for (JsonElement e : Json.arr(r, "hits")) {
+            JsonObject h = e.getAsJsonObject(), java = Json.obj(h, "minecraft_java_server"), content = Json.obj(java, "content"), now = Json.obj(Json.obj(java, "ping"), "data");
+            String address = Servers.clean(Json.str(java, "address", "")), id = Json.str(h, "project_id"), kind = Json.str(content, "kind", "");
+            if (address.isEmpty() || id == null) continue;
+            String pack = kind.equals("modpack") ? Json.str(content, "version_id") : null;
+            List<String> games = new ArrayList<>(strings(content, "supported_game_versions"));
+            // Куда заходят с модами, но сборка не названа, или без единой версии игры: человек не узнает, с чем туда идти
+            if (pack == null && games.isEmpty()) continue;
+            String best = Json.str(content, "recommended_game_version"), name = Ping.plain(Json.str(h, "name", ""));
+            items.add(new Server(id, name.isEmpty() ? address : name, Ping.plain(Json.str(h, "summary", "")), Json.str(h, "icon_url"), address, strings(h, "categories").contains("offline-mode"), pack,
+                    games, best != null && games.contains(best) ? best : games.isEmpty() ? null : games.get(0), (int) Math.max(0, Json.num(now, "players_online", 0)), (int) Math.max(0, Json.num(now, "players_max", 0))));
+        }
+        return new ServerPage(items, (int) Json.num(r, "total_hits", items.size()));
+    }
+
+    /** Ставит сборку, с которой заходят на этот сервер. */
+    public static Instance installServer(Server s, Job job) throws IOException {
+        job.stage(t("Ищу последнюю версию"));
+        Release r = release(Net.json(API + "/version/" + enc(s.pack)).getAsJsonObject());
+        if (r == null || !r.fileName.endsWith(".mrpack")) throw new IOException(t("У этой сборки нет файла для установки"));
+        return install(r, s.name, job);
+    }
+
     /** Скачивает последнюю версию готовой сборки и ставит её. */
     public static Instance installPack(Project p, Job job) throws IOException {
         job.stage(t("Ищу последнюю версию"));
@@ -299,11 +346,15 @@ public final class Modrinth {
             }
         }
         if (latest == null) throw new IOException(t("У этой сборки нет файла для установки"));
+        return install(latest, p.title, job);
+    }
+
+    private static Instance install(Release r, String name, Job job) throws IOException {
         Path tmp = Files.createTempFile(Dirs.CACHE, "pack", ".mrpack");
         try {
             job.stage(t("Скачиваю описание сборки"));
-            Net.download(new Net.File(latest.url, tmp, latest.sha1, latest.size), job);
-            return importPack(tmp, p.title, job);
+            Net.download(new Net.File(r.url, tmp, r.sha1, r.size), job);
+            return importPack(tmp, name, job);
         } finally {
             Files.deleteIfExists(tmp);
         }

@@ -15,7 +15,7 @@ final class Fields {
 
     /** Раздел настроек: подпись слева, управление справа. */
     static JPanel section(String title) {
-        JPanel p = Ui.panel("insets 0, gap 0, wrap 2, hidemode 3", "[210!,fill]20[grow,fill]", "");
+        JPanel p = new Ui.Card("insets 14 16 4 16, gap 0, wrap 2, hidemode 3", "[210!,fill]20[grow,fill]", "");
         p.add(Ui.title(title), "spanx 2, gapbottom 12");
         return p;
     }

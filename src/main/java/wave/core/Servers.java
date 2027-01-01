@@ -1,14 +1,35 @@
 package wave.core;
 
+import static wave.core.Lang.t;
+
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Consumer;
 
 /** Список серверов из самой игры, servers.dat. */
 public final class Servers {
     public record Server(String name, String address) {}
 
     private Servers() {}
+
+    /** Сервер и сборки, в которых он записан: первой идёт та, в которую играли последней. */
+    public record Mine(Server server, List<Instance> where) {}
+
+    /** Серверы всех сборок; один и тот же в нескольких сборках показываем один раз. */
+    public static List<Mine> mine(List<Instance> instances) {
+        Map<String, Mine> r = new LinkedHashMap<>();
+        for (Instance in : instances.stream().sorted(Comparator.comparingLong((Instance i) -> Math.max(i.lastPlayed, i.created)).reversed()).toList()) {
+            List<Server> own = new ArrayList<>(list(in));
+            String start = clean(in.server);
+            if (!start.isEmpty()) own.add(new Server(start, start));
+            for (Server s : own) {
+                List<Instance> where = r.computeIfAbsent(s.address.toLowerCase(Locale.ROOT).replaceFirst(":25565$", ""), k -> new Mine(s, new ArrayList<>())).where;
+                if (!where.contains(in)) where.add(in);
+            }
+        }
+        return new ArrayList<>(r.values());
+    }
 
     private static Path file(Instance in) {
         return in.game().resolve("servers.dat");
@@ -42,16 +63,51 @@ public final class Servers {
         return r;
     }
 
+    /** Название для людей: без значков, которых нет в шрифте лаунчера. */
+    public static String title(Server s) {
+        String r = Ping.plain(s.name);
+        return r.isEmpty() ? s.address : r;
+    }
+
     /** Дописывает сервер в список игры, чтобы его было видно в меню. Чужих записей не трогает. */
-    static void add(Instance in, String name, String address) throws IOException {
+    public static void add(Instance in, String name, String address) throws IOException {
         if (read(in, false).stream().anyMatch(s -> s.address.equalsIgnoreCase(address))) return;
-        Map<String, Object> root = Files.isRegularFile(file(in)) ? new LinkedHashMap<>(Nbt.plain(file(in))) : new LinkedHashMap<>();
-        Nbt.Items all = new Nbt.Items(10);
-        all.addAll(groups(root));
+        change(in, all -> all.add(entry(name, address)));
+    }
+
+    /** Убирает сервер из списка игры; скрытую запись о прямом подключении тоже. */
+    public static void remove(Instance in, String address) throws IOException {
+        if (list(in).stream().noneMatch(s -> s.address.equalsIgnoreCase(address))) return;
+        change(in, all -> all.removeIf(s -> at(s, address)));
+    }
+
+    /** Мир друга в списке всегда один: прежний его адрес уже не работает. */
+    static void friend(Instance in, String address) throws IOException {
+        String before = in.friendServer;
+        in.friendServer = address;
+        change(in, all -> {
+            all.removeIf(s -> at(s, address) || before != null && at(s, before));
+            all.add(0, entry(t("Мир друга"), address));
+        });
+    }
+
+    private static boolean at(Map<String, Object> s, String address) {
+        return s.get("ip") instanceof String ip && clean(ip).equalsIgnoreCase(address);
+    }
+
+    private static Map<String, Object> entry(String name, String address) {
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("name", name);
         s.put("ip", address);
-        all.add(s);
+        return s;
+    }
+
+    private static void change(Instance in, Consumer<List<Map<String, Object>>> how) throws IOException {
+        Map<String, Object> root = Files.isRegularFile(file(in)) ? new LinkedHashMap<>(Nbt.plain(file(in))) : new LinkedHashMap<>();
+        List<Map<String, Object>> list = groups(root);
+        how.accept(list);
+        Nbt.Items all = new Nbt.Items(10);
+        all.addAll(list);
         root.put("servers", all);
         Path tmp = in.game().resolve("servers.dat.part");
         try {

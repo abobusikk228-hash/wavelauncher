@@ -11,8 +11,11 @@ final class Injector {
 
     private Injector() {}
 
-    /** Своё дополнение: игра спрашивает скины игроков у службы лаунчера по этому адресу. */
-    static String skins(String service, String uuid) throws IOException {
+    /**
+     * Своё дополнение: игра спрашивает скины игроков у службы лаунчера по этому адресу; null, если их не показываем.
+     * guest: игрок без лицензии, и заходить в мир друга игра должна без отметки на сайте Minecraft.
+     */
+    static String skins(String service, String uuid, boolean guest) throws IOException {
         byte[] code;
         try (InputStream in = Injector.class.getResourceAsStream("/agent/wave-skins.jar")) {
             code = in.readAllBytes();
@@ -34,7 +37,7 @@ final class Injector {
                 Files.deleteIfExists(tmp);
             }
         }
-        return "-javaagent:" + jar + "=" + service + "," + uuid;
+        return "-javaagent:" + jar + "=" + (service == null ? "-" : service) + "," + uuid + (guest ? ",guest" : "");
     }
 
     /**

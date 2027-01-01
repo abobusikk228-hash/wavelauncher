@@ -27,6 +27,8 @@ public final class Settings {
     public String lastInstance;
     public int windowWidth, windowHeight;
     public boolean waves = true;
+    /** Что позади панелей: forest (зимний лес), waves (волны в шапке). */
+    public String scene = "forest";
     /** Рождественское оформление: auto (по календарю), on, off. */
     public String holiday = "auto";
     /** Снег падает, гирлянда мигает. */

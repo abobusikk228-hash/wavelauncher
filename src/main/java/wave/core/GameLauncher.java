@@ -17,6 +17,8 @@ public final class GameLauncher {
     /** Что открыть сразу после запуска; оба поля могут быть null. */
     public record Target(String world, String server) {
         public static final Target MENU = new Target(null, null);
+        /** Остаться в меню, даже если в настройках сборки записан сервер. */
+        public static final Target STAY = new Target(null, "");
     }
 
     /** Метка в описании версии: этот выпуск Forge падает на свежей Java 8 без заплатки. */
@@ -99,7 +101,7 @@ public final class GameLauncher {
         return command(in, who, target, version, java, agent(who, in.mc, Json.str(version, "releaseTime", "")), cp, natives, gameAssets, logArg);
     }
 
-    /** Подключает к игре вход через Ely.by и скины: свой из лаунчера и других игроков. */
+    /** Подключает к игре вход через Ely.by, скины, свой из лаунчера и других игроков, и вход в мир друга без лицензии. */
     static List<String> agent(Account who, String mc, String released) throws IOException {
         List<String> r = new ArrayList<>();
         if (who.ely()) r.addAll(ElyBy.agent());
@@ -110,6 +112,7 @@ public final class GameLauncher {
         try {
             Costume own = !online && Costume.worn(who) != null ? Costume.load(who.skin) : null;
             if (own != null || s.playerSkins) r.addAll(SkinServer.args(who, own, s.playerSkins ? PlayerSkins.Source.of(s.skinsFirst) : null, mc, released));
+            else if (!online && released.compareTo("2014-04-09") >= 0) r.add(Injector.skins(null, who.uuid, true));
         } catch (IOException e) {
             // Играть можно и с обычными скинами
             System.err.println(e);
@@ -129,7 +132,7 @@ public final class GameLauncher {
     private static List<String> command(Instance in, Account who, Target target, JsonObject version, Path java, List<String> agent,
                                         List<Path> cp, Path natives, Path gameAssets, String logArg) {
         Settings s = Settings.get();
-        String server = target.server != null ? target.server : target.world == null && in.server != null && !in.server.isBlank() ? in.server.strip() : null;
+        String server = target.server != null ? target.server.isEmpty() ? null : target.server : target.world == null && in.server != null && !in.server.isBlank() ? in.server.strip() : null;
         boolean quickServer = server != null && Versions.hasFeature(version, "is_quick_play_multiplayer");
         Map<String, Boolean> features = new HashMap<>();
         features.put("has_custom_resolution", !s.fullscreen);

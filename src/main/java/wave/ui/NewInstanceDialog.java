@@ -121,7 +121,7 @@ final class NewInstanceDialog extends JDialog {
         Runnable find = () -> find(rows, search.getText().strip(), 0, request);
         Ui.typed(search, 350, find);
         p.add(search, "h 34!");
-        p.add(Ui.scroll(rows, Theme.surface));
+        p.add(Ui.scroll(rows));
         find.run();
         return p;
     }

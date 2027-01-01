@@ -215,7 +215,10 @@ class SkinTest {
         // Чужие скины проверяет PlayerSkinsTest
         Settings.get().playerSkins = false;
         Account who = Account.offline("Painter");
-        assertEquals(List.of(), GameLauncher.agent(who, "1.21.1", "2024-08-08"), "без скина игра запускается как раньше");
+        List<String> plain = GameLauncher.agent(who, "1.21.1", "2024-08-08");
+        assertEquals(1, plain.size());
+        assertTrue(plain.get(0).endsWith("=-," + who.uuid + ",guest"), "без скина остаётся только вход в мир друга: " + plain.get(0));
+        assertEquals(List.of(), GameLauncher.agent(who, "1.7.2", "2013-10-25"), "а в версии, где в мир друга не зайти, игра запускается как раньше");
         Costume c = new Costume("В игру", Wardrobe.basic());
         c.arms(true);
         c.save();
@@ -226,7 +229,7 @@ class SkinTest {
 
         List<String> modern = GameLauncher.agent(who, "1.21.1", "2024-08-08");
         assertEquals(1, modern.size());
-        assertTrue(modern.get(0).endsWith("," + who.uuid), modern.get(0));
+        assertTrue(modern.get(0).endsWith("," + who.uuid + ",guest"), modern.get(0));
         String service = modern.get(0).replaceFirst("^.*?\\.jar=", "").replaceFirst(",.*", "");
         assertTrue(service.startsWith("http://127.0.0.1:"), "служба не должна быть видна другим компьютерам");
         String[] look = new String(get(service + "/look/painter").body(), StandardCharsets.UTF_8).split("\n");
@@ -274,7 +277,7 @@ class SkinTest {
 
         // Удалённый скин не мешает запуску
         c.delete();
-        assertEquals(List.of(), GameLauncher.agent(who, "1.21.1", "2024-08-08"));
+        assertEquals(plain, GameLauncher.agent(who, "1.21.1", "2024-08-08"));
         Account.remove(who);
     }
 }

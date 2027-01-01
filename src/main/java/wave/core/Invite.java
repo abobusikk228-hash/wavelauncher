@@ -19,17 +19,19 @@ import java.util.zip.*;
  */
 public final class Invite {
     private static final String OFF = ".disabled";
-    private static final int FORMAT = 1, MAX_TEXT = 1 << 18, MAX_FILES = 1000;
+    private static final int FORMAT = 2, MAX_TEXT = 1 << 18, MAX_FILES = 1000;
     private static final Pattern WHOLE = Pattern.compile("WAVE-([A-Za-z0-9+/\\s]+)-WAVE"), VERSION = Pattern.compile("[0-9A-Za-z][0-9A-Za-z._+ -]{0,63}"),
             MARK = Pattern.compile("[0-9A-Za-z]{1,16}(~[0-9a-f]{10})?"), ID = Pattern.compile("[0-9a-z]{4,16}");
 
     public final String id, name, mc, loaderVersion, icon, server;
     public final Loader loader;
+    /** Зовут не на сервер, а в мир на компьютере друга: server тогда временный адрес, который живёт, пока открыт его лаунчер. */
+    public final boolean world;
     private final Map<Content.Kind, List<String>> marks;
     /** Имена файлов, которых нет на Modrinth: их друг должен передать сам. */
     public final List<String> missing;
 
-    private Invite(String id, String name, String mc, Loader loader, String loaderVersion, String icon, String server, Map<Content.Kind, List<String>> marks, List<String> missing) {
+    private Invite(String id, String name, String mc, Loader loader, String loaderVersion, String icon, String server, boolean world, Map<Content.Kind, List<String>> marks, List<String> missing) {
         this.id = id;
         this.name = name;
         this.mc = mc;
@@ -37,6 +39,7 @@ public final class Invite {
         this.loaderVersion = loaderVersion;
         this.icon = icon;
         this.server = server;
+        this.world = world && !server.isEmpty();
         this.marks = marks;
         this.missing = missing;
     }
@@ -72,17 +75,22 @@ public final class Invite {
             }
             marks.put(k, own);
         }
-        return new Invite(in.invite, in.name, in.mc, in.loader(), in.loaderVersion, in.icon, "", marks, missing);
+        return new Invite(in.invite, in.name, in.mc, in.loader(), in.loaderVersion, in.icon, "", false, marks, missing);
     }
 
     /** То же приглашение на другой сервер; пустой адрес значит «без сервера». */
     public Invite to(String address) {
-        return new Invite(id, name, mc, loader, loaderVersion, icon, Servers.clean(address), marks, missing);
+        return to(address, false);
+    }
+
+    public Invite to(String address, boolean world) {
+        return new Invite(id, name, mc, loader, loaderVersion, icon, Servers.clean(address), world, marks, missing);
     }
 
     public String code() {
         JsonObject o = new JsonObject();
-        o.addProperty("v", FORMAT);
+        // Лаунчеры до 1.10 в чужой мир без лицензии не зайдут, поэтому такой код они должны не понять и попросить обновиться
+        o.addProperty("v", world ? 2 : 1);
         o.addProperty("id", id);
         o.addProperty("name", name);
         o.addProperty("mc", mc);
@@ -92,6 +100,7 @@ public final class Invite {
         }
         o.addProperty("icon", icon);
         if (!server.isEmpty()) o.addProperty("server", server);
+        if (world) o.addProperty("world", true);
         marks.forEach((k, l) -> {
             if (!l.isEmpty()) o.addProperty(k.modrinth, String.join(" ", l));
         });
@@ -160,7 +169,7 @@ public final class Invite {
         List<String> ask = new ArrayList<>();
         for (JsonElement e : Json.arr(o, "ask")) if (ask.size() < 50) ask.add(shown(e.getAsString(), 200));
         String name = shown(Json.str(o, "name", ""), 60), icon = Json.str(o, "icon", "");
-        return new Invite(id, name.isEmpty() ? mc : name, mc, loader, with, icon.matches("[a-z_]{1,24}") ? icon : "grass", Servers.clean(Json.str(o, "server", "")), marks, ask);
+        return new Invite(id, name.isEmpty() ? mc : name, mc, loader, with, icon.matches("[a-z_]{1,24}") ? icon : "grass", Servers.clean(Json.str(o, "server", "")), Json.bool(o, "world"), marks, ask);
     }
 
     private static String checked(Pattern p, String s) {
@@ -216,9 +225,10 @@ public final class Invite {
             in.joined = id;
             in.joinedFiles = files.keySet().stream().map(p -> in.game().relativize(p).toString().replace('\\', '/')).collect(Collectors.toCollection(TreeSet::new));
             if (!server.isEmpty()) {
-                in.server = server;
+                if (!world) in.server = server;
                 try {
-                    Servers.add(in, name, server);
+                    if (world) Servers.friend(in, server);
+                    else Servers.add(in, name, server);
                 } catch (IOException | RuntimeException e) {
                     // В меню игры сервера не будет, но зайдёт она на него и так
                     System.err.println(e.getMessage());

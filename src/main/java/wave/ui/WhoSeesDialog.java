@@ -38,7 +38,7 @@ final class WhoSeesDialog extends JDialog {
         line.add(nick, "h 34!");
         line.add(Ui.button(t("Проверить"), "search", this::check));
         root.add(line, "gapx 20 20, gapbottom 12");
-        root.add(Ui.scroll(places, Theme.surface), "w 10");
+        root.add(Ui.scroll(places), "w 10");
         setContentPane(SetupTab.wrap(root));
         Ui.onEscape(this);
         check();

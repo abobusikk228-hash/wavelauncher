@@ -64,7 +64,7 @@ final class SkinServer {
         started.games.put(number, new Game(number, who.uuid, who.name, own, first, mine, old, new ConcurrentHashMap<>()));
         PlayerSkins.forget(who.name);
         // С 1.7.6 (9 апреля 2014) скин берётся из профиля игрока
-        if (released.compareTo("2014-04-09") >= 0) return List.of(Injector.skins(started.url(number), who.uuid));
+        if (released.compareTo("2014-04-09") >= 0) return List.of(Injector.skins(started.url(number), who.uuid, !who.microsoft() && !who.ely()));
         // Раньше игра просила картинку по нику с серверов, которых давно нет. С 1.3.2 (15 августа 2012) их адреса меняет authlib-injector
         if (released.compareTo("2012-08-01") >= 0) return Injector.args(started.url(number), started.meta());
         // А ещё раньше служба становится посредником: на запрос скина отвечает сама, остальное передаёт дальше

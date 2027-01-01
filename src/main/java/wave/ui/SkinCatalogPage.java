@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 /** Готовые скины: каталоги Ely.by и LittleSkin и скин любого игрока по нику. */
-final class SkinCatalogPage extends JPanel {
+final class SkinCatalogPage extends Ui.Page {
     /** Другие каталоги программам не отвечают, поэтому открываются в браузере. */
     private static final String[] SITES = {"NameMC", "https://namemc.com/minecraft-skins", "LABY", "https://laby.net/skins", "The Skindex", "https://www.minecraftskins.com", "Planet Minecraft", "https://www.planetminecraft.com/skins/"};
     /** Что искали в прошлый раз: из редактора возвращаются к тому же месту. */
@@ -40,7 +40,7 @@ final class SkinCatalogPage extends JPanel {
     });
     private final JTextField search = Ui.search("");
     private final JPanel topics = new JPanel(new Ui.Flow(6)), cards = new SkinCards();
-    private final Ui.Column list = new Ui.Column("insets 8 28 28 24, wrap, gap 0, hidemode 3");
+    private final Ui.Column list = new Ui.Column("insets 8 16 16 5, wrap, gap 0, hidemode 3");
     private final JScrollPane scroll = Ui.scroll(list);
     private final JTextArea note = Ui.text("", Theme.muted);
     private final Ui.Btn more = Ui.button(t("Показать ещё"), null, null);
@@ -49,18 +49,16 @@ final class SkinCatalogPage extends JPanel {
     private int request;
 
     SkinCatalogPage(MainWindow win) {
-        super(new net.miginfocom.swing.MigLayout("insets 0, gap 0, wrap", "[grow,fill]", "[][][grow,fill]"));
+        super(t("Готовые скины"), new Ui.Glass("insets 0 0 8 3, gap 0, wrap", "[grow,fill]", "[][grow,fill]"));
         this.win = win;
-        setOpaque(false);
-        JPanel head = Ui.panel("insets 18 20 0 24", "[]8[grow,fill]8[]", "[]");
-        head.add(Ui.iconButton("back", t("К списку скинов"), win::openSkins));
-        head.add(Ui.label(t("Готовые скины"), Theme.display(26f), Theme.text), "wmin 0");
+        ((net.miginfocom.swing.MigLayout) head.getLayout()).setColumnConstraints("[]12[grow,fill]12[]");
+        head.add(Ui.button("", "back", win::openSkins).tip(t("К списку скинов")), 0);
         Ui.Btn[] sites = new Ui.Btn[1];
         sites[0] = Ui.button(t("Другие сайты"), "external", () -> sites().show(sites[0], 0, sites[0].getHeight() + 4));
         head.add(sites[0]);
-        add(head);
+        tall(true);
 
-        JPanel bar = Ui.panel("insets 12 28 0 24, hidemode 3", "[][grow,fill][]", "[]");
+        JPanel bar = Ui.panel("insets 14 16 0 16, hidemode 3", "[][grow,fill][]", "[]");
         for (Mode m : Mode.values()) mode.option(m, m == Mode.NICK ? t("По нику игрока") : m.site.title);
         order.option(false, t("Лучшие")).option(true, t("Новые"));
         bar.add(mode);
@@ -70,12 +68,12 @@ final class SkinCatalogPage extends JPanel {
         // Пока подсказок нет, их строка не должна занимать место
         JPanel top = Ui.panel("insets 0 0 6 0, wrap, gap 0, hidemode 3", "[grow,fill]", "");
         top.add(bar);
-        top.add(topics, "wmin 0, gapx 28 24, gaptop 10");
-        add(top);
+        top.add(topics, "wmin 0, gapx 16 16, gaptop 10");
+        sheet.add(top);
         list.add(note, "wmin 0, wmax 640, gapbottom 12");
         list.add(cards, "wmin 0");
         list.add(more, "growx 0, center, gaptop 16");
-        add(scroll);
+        sheet.add(scroll, "hmin 0");
 
         more.addActionListener(e -> load(page.number() + 1));
         Ui.typed(search, 450, () -> {
@@ -164,45 +162,19 @@ final class SkinCatalogPage extends JPanel {
     /** Подсказки под строкой поиска: темы, а если искали неточно, похожие метки. */
     private void topics(List<String> similar) {
         topics.removeAll();
-        if (similar.isEmpty()) for (SkinCatalog.Topic s : SkinCatalog.Topic.values()) topics.add(chip(t(s.title), s == lastTopic, () -> {
+        if (similar.isEmpty()) for (SkinCatalog.Topic s : SkinCatalog.Topic.values()) topics.add(Ui.chip(t(s.title), s == lastTopic, () -> {
             search.setText("");
             lastQuery = "";
             lastTopic = s == lastTopic ? null : s;
             load(1);
         }));
-        else for (String s : similar) topics.add(chip(s, s.equalsIgnoreCase(page.tag()), () -> {
+        else for (String s : similar) topics.add(Ui.chip(s, s.equalsIgnoreCase(page.tag()), () -> {
             search.setText(s);
             find();
         }));
         topics.setVisible(mode.value() != Mode.NICK);
         topics.revalidate();
         topics.repaint();
-    }
-
-    private static JComponent chip(String text, boolean on, Runnable action) {
-        JButton b = new JButton(text) {
-            @Override protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                Theme.smooth(g2);
-                g2.setColor(on ? Theme.mix(Theme.raised, Theme.accent, .45) : Theme.mix(Theme.raised, Theme.text, getModel().isRollover() ? .09 : 0));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
-                if (Ui.ring(this)) {
-                    g2.setColor(Theme.accent);
-                    g2.setStroke(new BasicStroke(1.5f));
-                    g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, getHeight() - 2, getHeight() - 2);
-                }
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        b.setFont(Theme.body(12.5f));
-        b.setForeground(Theme.text);
-        b.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
-        b.setContentAreaFilled(false);
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(e -> action.run());
-        return b;
     }
 
     private JComponent card(SkinCatalog.Entry e) {

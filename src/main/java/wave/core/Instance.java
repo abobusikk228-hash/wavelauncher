@@ -24,6 +24,12 @@ public final class Instance {
     public String invite;
     /** Куда звали друзей в прошлый раз: это бывает не тот адрес, по которому заходит сам хозяин. */
     public String inviteServer;
+    /** Адрес мира друга, на который звали в последний раз. Каждый раз он другой, поэтому прежний убираем из списка игры. */
+    public String friendServer;
+    /** Номер сервера из каталога, ради которого поставлена эта сборка. */
+    public String catalogServer;
+    /** Версия модов этого сервера, с которой сборка поставлена. */
+    public String catalogPack;
     /** Номер сборки друга, с которой сделана эта, и файлы, поставленные по его приглашению. */
     public String joined;
     public Set<String> joinedFiles;

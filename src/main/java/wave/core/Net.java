@@ -254,7 +254,7 @@ public final class Net {
         if (t != null) throw new IOException(t.toString(), t);
     }
 
-    private static void pause(long ms) throws IOException {
+    static void pause(long ms) throws IOException {
         try {
             Thread.sleep(ms);
         } catch (InterruptedException e) {

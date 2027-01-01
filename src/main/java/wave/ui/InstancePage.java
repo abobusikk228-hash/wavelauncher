@@ -24,17 +24,23 @@ final class InstancePage extends JPanel {
 
     final Instance instance;
     private final MainWindow win;
-    private final WaveHeader head = new WaveHeader("insets 24 28 20 28, gap 0, hidemode 3", "[104!]22[grow,fill]18[]", "[]4[]10[]push[]");
+    private final WaveHeader head = new WaveHeader("insets 30 22 16 22, gap 0, hidemode 3", "[112!]20[grow,fill]18[]", "[]3[]9[]8[]push[]");
     private final JLabel icon = new JLabel(), name = Ui.label("", Theme.display(29f), Theme.text), meta = Ui.label("", Theme.body(14f), Theme.muted), status = Ui.label("", Theme.bold(13f), Theme.text);
     private final PlayButton play;
+    private final ShareBar share;
+    private final Ui.Bar bar = new Ui.Bar();
+    private final Ui.Glass sheet = new Ui.Glass("insets 6 0 8 3, gap 0, wrap", "[grow,fill]", "[][grow,fill]");
     private final JPanel body = new JPanel(new BorderLayout());
     private final Map<Tab, TabButton> tabs = new EnumMap<>(Tab.class);
     private final javax.swing.Timer timer = new javax.swing.Timer(120, e -> tick());
     private Tab current;
     private static Tab remembered = Tab.MODS;
+    /** Лист с содержимым занимает столько, сколько ему нужно, а под ним виден лес. */
+    private static final String ROWS = "[200:27%:290,fill][][shrink 100]0:push";
 
     InstancePage(MainWindow win, Instance instance) {
-        super(new MigLayout("insets 0, gap 0, wrap", "[grow,fill]", "[190!,fill][][grow,fill]"));
+        super(new MigLayout("insets 0, gap 0, wrap, hidemode 3", "[grow,fill]", ROWS));
+        share = new ShareBar(win, instance);
         this.win = win;
         this.instance = instance;
         setOpaque(false);
@@ -42,33 +48,38 @@ final class InstancePage extends JPanel {
             if (win.session(instance).job != null || win.session(instance).running()) win.stop(instance);
             else win.play(instance, GameLauncher.Target.MENU, false);
         });
-        head.add(icon, "spany 4, aligny center");
+        head.add(icon, "spany 5, aligny center");
         head.add(name, "wmin 0");
-        JPanel tools = Ui.panel("insets 0, gap 2", "", "");
-        tools.add(Ui.button(t("Позвать друга"), "friends", () -> new InviteDialog(win, instance).setVisible(true)), "gapright 6");
-        tools.add(Ui.iconButton("folder", t("Открыть папку сборки"), () -> Ui.open(instance.game())));
-        Ui.Btn more = Ui.iconButton("more", t("Ещё"), null);
+        JPanel tools = Ui.panel("insets 0, gap 6", "", "");
+        tools.add(Ui.button(t("Позвать друга"), "friends", () -> new InviteDialog(win, instance).setVisible(true)));
+        tools.add(Ui.button("", "folder", () -> Ui.open(instance.game())).tip(t("Открыть папку сборки")));
+        Ui.Btn more = Ui.button("", "more", null).tip(t("Ещё"));
         more.addActionListener(e -> menu().show(more, more.getWidth() - 220, more.getHeight() + 4));
         tools.add(more);
         head.add(tools, "right, top, wrap");
         head.add(meta, "wmin 0, spanx 2, wrap");
         head.add(status, "wmin 0, spanx 2, wrap");
+        bar.setVisible(false);
+        head.add(bar, "growx 0, w 80:320:320, wrap");
         head.add(new JLabel(), "");
         head.add(play, "right, bottom");
-        add(head);
+        add(head, "cell 0 0");
+        // Строки указаны явно: скрытая полоса иначе отдала бы свою листу
+        add(share, "cell 0 1, gapx 16 16, gapbottom 10, wmin 0");
 
-        JPanel bar = new JPanel(new MigLayout("insets 0 20 0 20, gap 0", "", "[44!,fill]"));
-        bar.setOpaque(false);
+        JPanel line = Ui.panel("insets 4 12 2 12, gap 2", "", "[34!,fill]");
         ButtonGroup group = new ButtonGroup();
         for (Tab t : Tab.values()) {
             TabButton b = new TabButton(t);
             tabs.put(t, b);
             group.add(b);
-            bar.add(b);
+            line.add(b);
         }
-        add(bar);
+        sheet.snowy = true;
+        sheet.add(line);
         body.setOpaque(false);
-        add(body, "wmin 0");
+        sheet.add(body, "wmin 0, hmin 0");
+        add(sheet, "cell 0 2, gapx 16 16, gapbottom 16, wmin 0, hmin 160");
         sync();
         show(remembered);
     }
@@ -87,19 +98,26 @@ final class InstancePage extends JPanel {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             boolean on = isSelected();
+            Theme.smooth(g2);
+            if (on || getModel().isRollover()) {
+                g2.setColor(Ui.lift(on ? .15 : .06));
+                g2.fill(Ui.round(this, 12));
+                if (on) Ui.edge(g2, this, 12, 1);
+            }
             g2.setFont(getFont());
             g2.setColor(on || getModel().isRollover() ? Theme.text : Theme.muted);
             FontMetrics f = g2.getFontMetrics();
             int w = f.stringWidth(getText()), x = (getWidth() - w) / 2;
             g2.drawString(getText(), x, (getHeight() + f.getAscent() - f.getDescent()) / 2 - 1);
             if (on) {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
                 g2.setColor(BlockArt.of(instance.icon).accent);
-                g2.fillRect(x, getHeight() - 6, w, 3);
+                g2.fillRect(x, getHeight() - 5, w, 3);
             }
             if (Ui.ring(this)) {
                 Theme.smooth(g2);
                 g2.setColor(Theme.accent);
-                g2.drawRoundRect(4, 6, getWidth() - 9, getHeight() - 14, 10, 10);
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 11, 11);
             }
             g2.dispose();
         }
@@ -118,6 +136,8 @@ final class InstancePage extends JPanel {
             case LOG -> new LogTab(win, instance);
             case SETUP -> new SetupTab(win, instance);
         }, BorderLayout.CENTER);
+        // Журналу нужно всё окно, сколько бы строк в нём ни было
+        ((MigLayout) getLayout()).setRowConstraints(t == Tab.LOG ? ROWS.replace("[shrink 100]0:push", "[grow,fill]") : ROWS);
         body.revalidate();
         body.repaint();
         repaint();
@@ -134,7 +154,7 @@ final class InstancePage extends JPanel {
     /** Приводит шапку в соответствие с тем, что сейчас со сборкой. */
     void sync() {
         BlockArt art = BlockArt.of(instance.icon);
-        icon.setIcon(art.festive(104));
+        icon.setIcon(art.festive(112));
         name.setText(instance.name);
         name.setToolTipText(instance.name.length() > 28 ? instance.name : null);
         meta.setText(instance.versionTitle() + (instance.playedSeconds > 0 ? t(", наиграно {0}", Ui.played(instance.playedSeconds)) : ""));
@@ -142,7 +162,7 @@ final class InstancePage extends JPanel {
         Session s = win.session(instance);
         play.show(s.job != null ? PlayButton.State.CANCEL : s.running() ? PlayButton.State.STOP : PlayButton.State.PLAY, art.accent);
         tick();
-        boolean busy = s.job != null || s.running();
+        boolean busy = s.job != null || s.running() || s.tunnel != null;
         if (busy && !timer.isRunning()) timer.start();
         else if (!busy) timer.stop();
         if (current == Tab.LOG && body.getComponentCount() > 0 && body.getComponent(0) instanceof LogTab l) l.sync();
@@ -165,6 +185,7 @@ final class InstancePage extends JPanel {
             text = s.job.isCancelled() ? t("Останавливаюсь…") : MainWindow.progress(s.job);
             long t = s.job.total.get();
             level = t > 0 ? .06 + .94 * Math.min(1, (double) s.job.done.get() / t) : .1;
+            bar.set(t > 0 ? Math.min(1, (double) s.job.done.get() / t) : -1);
             moving = true;
         } else if (s.running()) {
             text = t("Игра идёт {0}", Ui.played((System.currentTimeMillis() - s.game.started) / 1000));
@@ -176,7 +197,10 @@ final class InstancePage extends JPanel {
         status.setText(text);
         status.setToolTipText(s.problem != null && s.game == null ? s.problem : null);
         status.setForeground(c);
+        // Без волн ход загрузки показывает полоса опыта
+        if (bar.isVisible() != (s.job != null && Backdrop.on())) bar.setVisible(!bar.isVisible());
         head.set(level, moving);
+        share.sync(s);
     }
 
     @Override public void addNotify() {
@@ -233,6 +257,7 @@ final class InstancePage extends JPanel {
     static void delete(MainWindow win, Instance in) {
         if (busy(win, in)) return;
         if (!Ui.confirm(win.frame, t("Удалить «{0}»?", in.name), t("Вместе со сборкой уйдут её миры, моды и скриншоты. Если в системе есть корзина, папка попадёт туда."), t("Удалить"))) return;
+        win.unshare(in);
         win.task(t("Удаляю «{0}»", in.name), job -> {
             in.delete();
             return null;

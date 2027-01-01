@@ -19,7 +19,7 @@ final class LogTab extends JPanel {
     private static final int LIMIT = 8000;
     private final MainWindow win;
     private final Instance in;
-    private final JPanel note = Ui.panel("insets 0 24 12 24, wrap", "[grow,fill]", "[]");
+    private final JPanel note = Ui.panel("insets 0 16 12 13, wrap", "[grow,fill]", "[]");
     private final JTextPane pane = new JTextPane() {
         @Override public boolean getScrollableTracksViewportWidth() {
             // Длинные строки не переносим: журнал читают столбцами
@@ -45,14 +45,15 @@ final class LogTab extends JPanel {
         style("LAUNCHER", Theme.accent);
         pane.setEditable(false);
         pane.setFont(Theme.mono(12f));
-        pane.setBackground(Theme.mix(Theme.bg, Color.BLACK, Theme.dark ? .22 : 0));
-        pane.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
-        scroll.setBorder(null);
+        pane.setOpaque(false);
+        pane.setBackground(new Color(0, true));
+        pane.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        Ui.clear(scroll);
         scroll.getVerticalScrollBar().setUnitIncrement(32);
         trouble.setOpaque(false);
         trouble.addActionListener(e -> redraw());
 
-        JPanel bar = Ui.panel("insets 0 24 0 24", "[grow][][]", "[]");
+        JPanel bar = Ui.panel("insets 0 16 0 13", "[grow][][]", "[]");
         bar.add(trouble);
         bar.add(Ui.button(t("Скопировать"), "copy", () -> {
             Ui.copy(pane.getText());
@@ -61,7 +62,18 @@ final class LogTab extends JPanel {
         bar.add(Ui.button(t("Папка журналов"), "folder", () -> Ui.open(in.game().resolve("logs"))));
         add(bar);
         add(note);
-        add(scroll, "grow, push");
+        JPanel well = new JPanel(new BorderLayout()) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Theme.smooth(g2);
+                g2.setColor(Ui.sink());
+                g2.fill(Ui.round(this, 14));
+                g2.dispose();
+            }
+        };
+        well.setOpaque(false);
+        well.add(scroll);
+        add(well, "grow, push, gapx 16 13, gapbottom 8, hmin 0");
         sync();
     }
 

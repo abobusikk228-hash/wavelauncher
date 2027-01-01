@@ -9,10 +9,14 @@ import java.lang.instrument.Instrumentation;
 public final class Agent {
     private Agent() {}
 
-    /** args: адрес службы лаунчера и через запятую номер своего игрока. */
+    /**
+     * args через запятую: адрес службы лаунчера или «-», если чужие скины не нужны; номер своего игрока;
+     * слово guest, если игрок без лицензии: с ним игра пустит его в мир друга.
+     */
     public static void premain(String args, Instrumentation game) {
         String[] a = args.split(",");
-        Hook.start(a[0], a[1]);
-        game.addTransformer(new Patch());
+        boolean skins = !a[0].equals("-");
+        if (skins) Hook.start(a[0], a[1]);
+        game.addTransformer(new Patch(skins, a.length > 2 && a[2].equals("guest")));
     }
 }

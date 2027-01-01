@@ -10,6 +10,10 @@ final class Session {
     /** Сейчас сохраняется или возвращается мир: закрывать лаунчер рано. */
     boolean copying;
     GameProcess game;
+    /** Дорога для друзей в мир этой сборки; null, пока никого не звали. */
+    Tunnel tunnel;
+    /** Когда позвали друга. */
+    long shared;
     /** Почему не запустилось или упало; null, если всё хорошо. */
     String problem;
     Path crashReport;
@@ -18,5 +22,10 @@ final class Session {
 
     boolean running() {
         return game != null && game.alive();
+    }
+
+    /** Порт открытого мира; 0, если он закрыт. */
+    int world() {
+        return running() ? game.lan() : 0;
     }
 }

@@ -9,30 +9,32 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
-/** Полка: сборки, профиль и настройки. */
+/** Полка: сборки сверху, разделы и профиль снизу. Между ними виден лес. */
 final class Shelf extends JPanel {
     private final MainWindow win;
-    private final Ui.Column list = new Ui.Column("insets 2 10 10 0, gap 2, wrap");
-    private final JPanel foot = Ui.panel("insets 8 10 10 10, gap 4", "[grow,fill][]0[]", "[]");
+    private final Ui.Column list = new Ui.Column("insets 2 8 10 0, gap 3, wrap");
+    private final Ui.Glass top = new Ui.Glass("insets 0, gap 0, wrap", "[grow,fill]", "[][grow,fill]");
+    private final Ui.Glass foot = new Ui.Glass("insets 8, gap 4 6, wrap 3", "[grow,fill]", "[][]");
 
     Shelf(MainWindow win) {
-        super(new MigLayout("insets 0, gap 0, wrap", "[264!,fill]", "[][grow,fill][]"));
+        super(new MigLayout("insets " + (Holiday.on() ? 30 : 16) + " 16 16 0, gap 0, wrap", "[262!,fill]", "[shrink 100]push[shrink 0]"));
         this.win = win;
-        setOpaque(true);
-        setBackground(Theme.bg);
-        JLabel logo = new JLabel(BlockArt.WATER.icon(30));
-        JPanel head = new JPanel(new MigLayout("insets 14 16 12 12", "[]10[grow][]", "[]")) {
+        setOpaque(false);
+        JLabel logo = new JLabel(BlockArt.WATER.icon(32));
+        JPanel head = new JPanel(new MigLayout("insets 14 14 10 10", "[]10[grow][]", "[]")) {
             @Override protected void paintChildren(Graphics g) {
                 super.paintChildren(g);
-                Holiday.hat(g, logo.getX(), logo.getY(), 30);
+                Holiday.hat(g, logo.getX(), logo.getY(), 32);
             }
         };
         head.setOpaque(false);
         head.add(logo);
         head.add(Ui.label(App.NAME, Theme.display(18.5f), Theme.text));
-        head.add(Ui.iconButton("plus", t("Новая сборка"), () -> win.openNew(false)));
-        add(head);
-        add(Ui.scroll(list));
+        head.add(Ui.button("", "plus", () -> win.openNew(false)).tip(t("Новая сборка")));
+        top.snowy = foot.snowy = true;
+        top.add(head);
+        top.add(Ui.scroll(list), "hmin 0");
+        add(top, "hmin 120, gapbottom 14");
         add(foot);
     }
 
@@ -50,9 +52,7 @@ final class Shelf extends JPanel {
         super.paintComponent(g);
         if (!Holiday.on()) return;
         Graphics2D g2 = (Graphics2D) g.create();
-        int ground = foot.getY() - 6, rows = getComponent(0).getHeight() + list.getPreferredSize().height;
-        Holiday.snow(g2, getWidth(), ground - 6, rows, Theme.bg);
-        Holiday.yard(g2, getWidth(), ground - rows < 12 ? foot.getY() : ground, ground - rows);
+        Holiday.yard(g2, foot.getX() + 8, foot.getWidth() - 16, foot.getY(), foot.getY() - top.getY() - top.getHeight());
         g2.dispose();
     }
 
@@ -63,9 +63,11 @@ final class Shelf extends JPanel {
         for (Instance i : all) list.add(new Row(i, i == now));
         if (all.isEmpty()) list.add(Ui.text(t("Сборок пока нет. Каждая живёт в своей папке: свои моды, миры и настройки."), Theme.muted), "gapx 6, gapy 6, wmin 0");
         foot.removeAll();
-        foot.add(new Profile(Account.active()), "wmin 0");
-        foot.add(Ui.iconButton("shirt", t("Скины"), win::openSkins));
-        foot.add(Ui.iconButton("sliders", t("Настройки лаунчера"), win::openSettings));
+        MainWindow.Section open = win.section();
+        foot.add(new Nav(t("Серверы"), "server", open == MainWindow.Section.SERVERS, win::openServers), "wmin 0");
+        foot.add(new Nav(t("Скины"), "shirt", open == MainWindow.Section.SKINS, win::openSkins), "wmin 0");
+        foot.add(new Nav(t("Настройки"), "sliders", open == MainWindow.Section.SETTINGS, win::openSettings), "wmin 0");
+        foot.add(new Profile(Account.active()), "spanx 3, wmin 0");
         revalidate();
         repaint();
     }
@@ -74,8 +76,12 @@ final class Shelf extends JPanel {
         private final boolean on;
 
         Tile(boolean on, String cols) {
+            this(on, cols, "insets 7 8 7 8, gap 0");
+        }
+
+        Tile(boolean on, String cols, String layout) {
             this.on = on;
-            setLayout(new MigLayout("insets 7 8 7 8, gap 0", cols, "[]0[]"));
+            setLayout(new MigLayout(layout, cols, "[]0[]"));
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
@@ -97,8 +103,9 @@ final class Shelf extends JPanel {
             Theme.smooth(g2);
             boolean hot = getModel().isRollover();
             if (on || hot) {
-                g2.setColor(on ? Theme.raised : Theme.surface);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.setColor(Ui.lift(on ? .14 : .07));
+                g2.fill(Ui.round(this, 14));
+                if (on) Ui.edge(g2, this, 14, 1);
             }
             if (Ui.ring(this)) {
                 g2.setColor(Theme.accent);
@@ -120,6 +127,17 @@ final class Shelf extends JPanel {
             add(Ui.label(sub, Theme.body(12f), s.running() ? Theme.accent : Theme.muted), "wmin 0");
             getAccessibleContext().setAccessibleName(i.name + ", " + sub);
             addActionListener(e -> win.select(i));
+        }
+    }
+
+    /** Раздел лаунчера: значок и подпись под ним. */
+    private static final class Nav extends Tile {
+        Nav(String title, String icon, boolean on, Runnable open) {
+            super(on, "[grow,center]", "insets 9 4 8 4, gap 0, wrap");
+            add(new JLabel(Theme.icon(icon, 20, on ? Theme.accent : Theme.text)), "gapbottom 4");
+            add(Ui.label(title, Theme.bold(11.5f), on ? Theme.text : Theme.muted), "wmin 0");
+            getAccessibleContext().setAccessibleName(title);
+            addActionListener(e -> open.run());
         }
     }
 

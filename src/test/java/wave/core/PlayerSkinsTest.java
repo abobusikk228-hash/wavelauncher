@@ -159,7 +159,10 @@ class PlayerSkinsTest {
             assertEquals("-", seen.get(2).split(" ")[2]);
             assertEquals("-", seen.get(3).split(" ")[2]);
             assertEquals(List.of(), web.seen, "выключено значит никуда не ходим");
-            assertEquals(List.of(), GameLauncher.agent(ann, "1.21.1", "2024-08-08"));
+            // Игре без лицензии остаётся только право зайти в мир друга
+            List<String> only = GameLauncher.agent(ann, "1.21.1", "2024-08-08");
+            assertEquals(1, only.size());
+            assertTrue(only.get(0).endsWith("=-," + ann.uuid + ",guest"), only.get(0));
         } finally {
             Settings.get().playerSkins = true;
             c.delete();

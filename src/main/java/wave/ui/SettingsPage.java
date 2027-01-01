@@ -8,13 +8,11 @@ import javax.swing.*;
 import java.awt.*;
 
 /** Общие настройки. */
-final class SettingsPage extends JPanel {
+final class SettingsPage extends Ui.Page {
     SettingsPage(MainWindow win) {
-        super(new BorderLayout());
-        setOpaque(false);
+        super(t("Настройки"), new Ui.Glass("insets 8 0 8 3", "[grow,fill]", "[grow,fill]"));
         Settings s = Settings.get();
-        Ui.Column c = new Ui.Column("insets 26 28 28 24, wrap, gap 0");
-        c.add(Ui.label(t("Настройки"), Theme.display(26f), Theme.text), "gapbottom 20");
+        Ui.Column c = new Ui.Column("insets 8 16 8 2, wrap, gap 0");
 
         JPanel game = Fields.section(t("Игра"));
         Fields.row(game, t("Память"), t("Для всех сборок, у которых нет своей"), Fields.memory(s.memory, mb -> {
@@ -67,11 +65,17 @@ final class SettingsPage extends JPanel {
         });
         theme.option(true, t("Тёмная")).option(false, t("Светлая")).set(s.dark, false);
         Fields.row(look, t("Тема"), null, theme, "growx 0");
-        Fields.row(look, t("Волны"), null, Fields.onOff(s.waves, t("Двигаются во время загрузки и игры"), on -> {
+        Ui.Segments<String> scene = new Ui.Segments<>(v -> {
+            s.scene = v;
+            s.save();
+            SwingUtilities.invokeLater(win::retheme);
+        });
+        scene.option("forest", t("Зимний лес")).option("waves", t("Волны")).set(Backdrop.on() ? "forest" : "waves", false);
+        Fields.row(look, t("Фон"), null, scene, "growx 0");
+        if (!Backdrop.on()) Fields.row(look, t("Волны"), null, Fields.onOff(s.waves, t("Двигаются во время загрузки и игры"), on -> {
             s.waves = on;
             s.save();
         }), "");
-        JPanel winter = Ui.panel("insets 0, wrap, gap 0, hidemode 3", "[]", "");
         Ui.Segments<String> holiday = new Ui.Segments<>(v -> {
             s.holiday = v;
             s.save();
@@ -79,23 +83,22 @@ final class SettingsPage extends JPanel {
         });
         holiday.option("auto", t("По календарю")).option("on", t("Всегда")).option("off", t("Выключено"));
         holiday.set("on".equals(s.holiday) || "off".equals(s.holiday) ? s.holiday : "auto", false);
-        winter.add(holiday);
+        Fields.row(look, t("Рождественское оформление"), t("Само включается с 1 декабря по 14 января"), holiday, "growx 0");
         var falls = Fields.onOff(s.snow, t("Снег падает, огоньки мигают"), on -> {
             s.snow = on;
             s.save();
             SwingUtilities.invokeLater(win::retheme);
         });
-        falls.setVisible(!"off".equals(s.holiday));
-        winter.add(falls, "gaptop 8");
-        Fields.row(look, t("Рождественское оформление"), t("Само включается с 1 декабря по 14 января"), winter, "growx 0");
-        c.add(look, "gaptop 14");
+        // Без леса и праздника падать и мигать нечему
+        if (Backdrop.on() || !"off".equals(s.holiday)) Fields.row(look, t("Снег"), null, falls, "");
+        c.add(look, "gaptop 10");
 
         JPanel safe = Fields.section(t("Безопасность"));
         Fields.row(safe, t("Проверка на вирусы"), t("Смотрит моды, ресурспаки и шейдеры до установки и перед запуском игры"), Fields.onOff(s.guard, t("Проверять всё, что попадает в сборки"), on -> {
             s.guard = on;
             s.save();
         }), "");
-        c.add(safe, "gaptop 14");
+        c.add(safe, "gaptop 10");
 
         JPanel skins = Fields.section(t("Скины игроков"));
         JPanel where = Ui.panel("insets 0, wrap, gap 0, hidemode 3", "[]", "");
@@ -116,7 +119,7 @@ final class SettingsPage extends JPanel {
         }));
         where.add(first, "gaptop 8");
         Fields.row(skins, t("На серверах без лицензии"), t("Лаунчер ищет скины по никам игроков. Действует со следующего запуска игры"), where, "growx 0");
-        c.add(skins, "gaptop 14");
+        c.add(skins, "gaptop 10");
 
         JPanel login = Fields.section(t("Вход через Microsoft"));
         JTextField id = Ui.field(s.clientId, App.CLIENT_ID.isEmpty() ? t("Не задан") : t("Встроенный"));
@@ -125,7 +128,7 @@ final class SettingsPage extends JPanel {
             s.save();
         });
         Fields.row(login, t("ID приложения"), t("Номер лаунчера в Azure. Как получить, написано в окне входа"), id, "h 34!, wmax 420");
-        c.add(login, "gaptop 14");
+        c.add(login, "gaptop 10");
 
         if (Updater.known()) {
             JPanel fresh = Fields.section(t("Обновления лаунчера"));
@@ -137,7 +140,7 @@ final class SettingsPage extends JPanel {
                 s.updates = on;
                 s.save();
             }), "");
-            c.add(fresh, "gaptop 14");
+            c.add(fresh, "gaptop 10");
         }
 
         JPanel files = Fields.section(t("Файлы"));
@@ -149,10 +152,10 @@ final class SettingsPage extends JPanel {
         dir.add(path, "wmin 0");
         dir.add(Ui.button(t("Открыть"), "folder", () -> Ui.open(Dirs.ROOT)));
         Fields.row(files, t("Папка лаунчера"), t("Здесь лежат сборки, версии и Java"), dir, "wmax 620");
-        c.add(files, "gaptop 14");
+        c.add(files, "gaptop 10");
 
         c.add(Ui.text(t("Wavelauncher {0}. Не связан с Mojang, Microsoft, Ely.by и TLauncher и не одобрен ими.", App.VERSION), Theme.muted), "gaptop 18, wmin 0");
-        add(Ui.scroll(c));
+        sheet.add(Ui.scroll(c), "hmin 0");
     }
 
     private static JSpinner number(int v, int min, int max) {

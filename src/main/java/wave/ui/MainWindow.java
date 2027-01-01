@@ -66,12 +66,15 @@ public final class MainWindow {
         instances = Instance.all();
         selected = instances.stream().filter(i -> i.dir().getFileName().toString().equals(s.lastInstance)).findFirst()
                 .orElse(instances.isEmpty() ? null : instances.get(0));
-        if (Lang.of(s.language) == null) frame.setContentPane(new LangPage(l -> {
-            speak(l);
-            build();
-            frame.revalidate();
-        }));
-        else build();
+        if (Lang.of(s.language) == null) {
+            JPanel first = new Backdrop(new BorderLayout());
+            first.add(new LangPage(l -> {
+                speak(l);
+                build();
+                frame.revalidate();
+            }));
+            frame.setContentPane(first);
+        } else build();
         frame.setMinimumSize(new Dimension(940, 600));
         Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         frame.setSize(Math.min(screen.width, s.windowWidth > 0 ? s.windowWidth : 1160), Math.min(screen.height, s.windowHeight > 0 ? s.windowHeight : 760));
@@ -89,12 +92,11 @@ public final class MainWindow {
 
     /** Собирает содержимое окна; вызывается и при смене темы или языка. */
     private void build() {
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(Theme.bg);
+        JPanel root = new Backdrop(new BorderLayout());
         shelf = new Shelf(this);
         center = new JPanel(new BorderLayout());
         center.setOpaque(false);
-        tasks = new JPanel(new MigLayout("insets 0, gap 0, wrap", "[grow,fill]"));
+        tasks = new JPanel(new MigLayout("insets 0 16 0 16, gap 0, wrap", "[grow,fill]"));
         tasks.setOpaque(false);
         tasks.addComponentListener(new ComponentAdapter() {
             @Override public void componentResized(ComponentEvent e) {
@@ -124,7 +126,10 @@ public final class MainWindow {
     private void close(boolean again) {
         long playing = sessions.values().stream().filter(Session::running).count();
         boolean later = instances.stream().anyMatch(i -> session(i).running() && Worlds.wantsAfter(i));
-        if (playing > 0 && !Ui.confirm(frame, t("Игра ещё идёт"), t("Если закрыть лаунчер, игра продолжит работать, но журнал и время игры не сохранятся.") + (later ? " " + t("Копии мира после игры тоже не будет.") : "") + (Costume.worn(Account.active()) != null || Settings.get().playerSkins ? " " + t("Скины игроков в ней перестанут загружаться.") : ""), t("Закрыть лаунчер"))) return;
+        if (playing > 0 && !Ui.confirm(frame, t("Игра ещё идёт"), t("Если закрыть лаунчер, игра продолжит работать, но журнал и время игры не сохранятся.") + (later ? " " + t("Копии мира после игры тоже не будет.") : "") + (sessions.values().stream().anyMatch(x -> x.tunnel != null && x.world() > 0) ? " " + t("Друзья вылетят из твоего мира.") : "") + (Costume.worn(Account.active()) != null || Settings.get().playerSkins ? " " + t("Скины игроков в ней перестанут загружаться.") : ""), t("Закрыть лаунчер"))) return;
+        // Приглашение отправили, но ещё не играли: друг вот-вот придёт, а адрес живёт вместе с лаунчером
+        if (playing == 0 && sessions.values().stream().anyMatch(x -> x.tunnel != null && (x.game == null || x.game.started < x.shared))
+                && !Ui.confirm(frame, t("Друг ещё не зашёл"), t("Приглашение работает, пока открыт лаунчер. Если закрыть его, для друга понадобится новый код."), t("Закрыть лаунчер"))) return;
         if (sessions.values().stream().anyMatch(x -> x.copying) && !Ui.confirm(frame, t("Мир ещё копируется"), t("Если закрыть лаунчер сейчас, эта копия не сохранится."), t("Закрыть лаунчер"))) return;
         if (page instanceof SkinEditor e && !e.leave()) return;
         Settings s = Settings.get();
@@ -143,6 +148,7 @@ public final class MainWindow {
         }
         sessions.values().forEach(x -> {
             if (x.job != null) x.job.cancel();
+            if (x.tunnel != null) x.tunnel.close();
         });
         frame.dispose();
         System.exit(0);
@@ -159,6 +165,15 @@ public final class MainWindow {
         center.add(p, BorderLayout.CENTER);
         center.revalidate();
         center.repaint();
+        shelf.rebuild();
+    }
+
+    enum Section {SERVERS, SKINS, SETTINGS}
+
+    /** Какой раздел открыт; null, если открыта сборка. */
+    Section section() {
+        return page instanceof ServersPage ? Section.SERVERS : page instanceof SettingsPage ? Section.SETTINGS
+                : page instanceof SkinsPage || page instanceof SkinCatalogPage || page instanceof SkinEditor ? Section.SKINS : null;
     }
 
     List<Instance> instances() {
@@ -206,6 +221,11 @@ public final class MainWindow {
 
     void openSkins() {
         show(() -> new SkinsPage(this));
+        shelf.rebuild();
+    }
+
+    void openServers() {
+        show(() -> new ServersPage(this));
         shelf.rebuild();
     }
 
@@ -347,10 +367,13 @@ public final class MainWindow {
     }
 
     private void launch(Instance in, Session s, Job job, Account player, GameLauncher.Target target, boolean deep) {
-        Ui.bg(() -> GameLauncher.launch(in, player, target, job, deep), g -> {
+        // Позвали друга к себе в мир, а в настройках сборки записан сервер: туда сейчас не надо
+        GameLauncher.Target to = s.tunnel != null && target == GameLauncher.Target.MENU ? GameLauncher.Target.STAY : target;
+        Ui.bg(() -> GameLauncher.launch(in, player, to, job, deep), g -> {
             s.job = null;
             s.game = g;
-            if (Settings.get().whilePlaying.equals("hide")) frame.setVisible(false);
+            // Пока ждут друга, в окне видно, что делать дальше
+            if (Settings.get().whilePlaying.equals("hide") && s.tunnel == null) frame.setVisible(false);
             changed(in);
             shelf.rebuild();
             g.exit.thenAccept(code -> SwingUtilities.invokeLater(() -> ended(in, s, g, code)));
@@ -498,6 +521,39 @@ public final class MainWindow {
         else if (s.running() && Ui.confirm(frame, t("Остановить игру?"), t("Игра закроется сразу. То, что она ещё не сохранила, пропадёт."), t("Остановить"))) s.game.kill();
     }
 
+    // ---------- Друг в своём мире ----------
+
+    /** Открывает друзьям дорогу в мир этой сборки; если она уже есть, возвращает прежнюю. */
+    Tunnel share(Instance in) {
+        Session s = session(in);
+        if (s.tunnel == null) s.tunnel = new Tunnel(s::world, () -> SwingUtilities.invokeLater(() -> changed(in)));
+        s.shared = System.currentTimeMillis();
+        changed(in);
+        return s.tunnel;
+    }
+
+    void unshare(Instance in) {
+        Session s = session(in);
+        Tunnel was = s.tunnel;
+        s.tunnel = null;
+        if (was != null) was.close();
+        changed(in);
+    }
+
+    /** Приглашение с нынешним адресом ещё раз: для второго друга или когда адрес сменился. */
+    void inviteAgain(Instance in) {
+        Tunnel t = session(in).tunnel;
+        if (t == null || t.address() == null) return;
+        Ui.bg(() -> Invite.of(in, new Job()), i -> {
+            String now = t.address();
+            if (now == null) return;
+            Ui.copy(InviteDialog.message(i.to(now, true)));
+            t.sent();
+            changed(in);
+            toast(t("Приглашение скопировано. Отправь его другу"), false);
+        }, e -> toast(Ui.reason(e), true));
+    }
+
     private void changed(Instance in) {
         if (page instanceof InstancePage p && p.instance == in) p.sync();
     }
@@ -546,8 +602,7 @@ public final class MainWindow {
         updateBar = null;
         if (update != null) {
             Updater.Release r = update;
-            JPanel bar = new JPanel(new MigLayout("insets 8 24 8 16", "[grow]12[]8[]6[]", "[]"));
-            bar.setBackground(Theme.mix(Theme.raised, Theme.accent, .16));
+            Ui.Glass bar = new Ui.Glass("insets 10 18 10 10", "[grow]12[]8[]6[]", "[]");
             bar.add(Ui.label(updateReady ? t("Версия {0} скачана и откроется после перезапуска", r.version()) : t("Вышла новая версия лаунчера: {0}", r.version()), Theme.bold(13.5f), Theme.text), "wmin 0");
             bar.add(Ui.button(t("Что нового"), "external", () -> Ui.browse(r.page())));
             bar.add(updateReady ? Ui.main(t("Перезапустить"), "refresh", () -> close(true))
@@ -557,7 +612,7 @@ public final class MainWindow {
                 update = null;
                 showUpdate();
             }));
-            tasks.add(updateBar = bar, 0);
+            tasks.add(updateBar = bar, "gapbottom 12", 0);
         }
         tasks.revalidate();
         tasks.repaint();
@@ -594,7 +649,7 @@ public final class MainWindow {
         job.stage(title);
         job.judge = GuardDialog.judge(frame);
         TaskBar bar = new TaskBar(job);
-        tasks.add(bar);
+        tasks.add(bar, "gapbottom 12");
         tasks.revalidate();
         Ui.bg(() -> work.run(job), r -> {
             finish(bar);
@@ -624,22 +679,20 @@ public final class MainWindow {
         return t > 0 ? t("{0}, {1} из {2}", job.stage, FileUtil.size(Math.min(d, t)), FileUtil.size(t)) : d > 0 ? job.stage + ", " + FileUtil.size(d) : job.stage;
     }
 
-    private static final class TaskBar extends JPanel {
+    private static final class TaskBar extends Ui.Glass {
         private final Timer timer;
 
         TaskBar(Job job) {
-            super(new MigLayout("insets 10 24 10 16", "[grow][180!]12[]", "[]"));
-            setBackground(Theme.raised);
+            super("insets 10 18 10 10", "[grow]14[220!]12[]", "[]");
             JLabel l = Ui.body(job.stage);
-            JProgressBar bar = new JProgressBar(0, 1000);
+            Ui.Bar bar = new Ui.Bar();
             add(l, "wmin 0, growx");
             add(bar, "growx");
             add(Ui.iconButton("x", t("Отменить"), job::cancel));
             timer = new Timer(120, e -> {
                 l.setText(job.isCancelled() ? t("Отменяю…") : progress(job));
                 long t = job.total.get();
-                bar.setIndeterminate(t == 0);
-                if (t > 0) bar.setValue((int) (1000 * Math.min(1, (double) job.done.get() / t)));
+                bar.set(t > 0 ? (double) job.done.get() / t : -1);
             });
             timer.start();
         }

@@ -18,7 +18,7 @@ final class SetupTab extends JPanel {
         this.win = win;
         this.in = in;
         setOpaque(false);
-        Ui.Column c = new Ui.Column("insets 16 28 28 24, wrap, gap 0");
+        Ui.Column c = new Ui.Column("insets 8 16 8 2, wrap, gap 0");
 
         JPanel look = Fields.section(t("Вид"));
         JTextField name = Ui.field(in.name, t("Название"));
@@ -48,7 +48,7 @@ final class SetupTab extends JPanel {
             save();
         });
         Fields.row(game, t("Сразу на сервер"), t("Пусто: открывается главное меню"), server, "h 34!, wmax 420");
-        c.add(game, "gaptop 14");
+        c.add(game, "gaptop 10");
 
         JPanel java = Fields.section(t("Память и Java"));
         JPanel memory = Ui.panel("insets 0, wrap, hidemode 3", "[grow,fill]", "");
@@ -91,7 +91,7 @@ final class SetupTab extends JPanel {
             save();
         });
         Fields.row(java, t("Параметры Java"), t("Заменяют стандартную настройку сборщика мусора"), args, "h 34!, wmax 520");
-        c.add(java, "gaptop 14");
+        c.add(java, "gaptop 10");
 
         JPanel more = Fields.section(t("Действия"));
         JPanel buttons = Ui.panel("insets 0, gap 8", "", "");
@@ -100,7 +100,7 @@ final class SetupTab extends JPanel {
         buttons.add(Ui.button(t("В .mrpack"), "export", () -> InstancePage.export(win, in)));
         buttons.add(new Ui.Btn(t("Удалить"), "trash", Ui.Kind.DANGER, () -> InstancePage.delete(win, in)));
         more.add(buttons, "spanx 2");
-        c.add(more, "gaptop 14");
+        c.add(more, "gaptop 10");
         add(Ui.scroll(c));
     }
 

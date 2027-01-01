@@ -34,14 +34,14 @@ final class ShotsTab extends JPanel {
         Grid() {
             super(new FlowLayout(FlowLayout.LEFT, 12, 12));
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(0, 12, 12, 0));
+            setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 0));
         }
 
         @Override public Dimension getPreferredSize() {
             if (getComponentCount() == 1 && !(getComponent(0) instanceof Shot)) return super.getPreferredSize();
-            int width = getParent() == null ? 800 : getParent().getWidth(), per = Math.max(1, (width - 24) / (W + 12));
+            int width = getParent() == null ? 800 : getParent().getWidth(), per = Math.max(1, (width - 16) / (W + 12));
             int lines = (getComponentCount() + per - 1) / per;
-            return new Dimension(width, lines * (H + 12) + 24);
+            return new Dimension(width, lines * (H + 12) + 16);
         }
 
         @Override public Dimension getPreferredScrollableViewportSize() {

@@ -14,21 +14,19 @@ import java.util.*;
 import java.util.List;
 
 /** Все скины: собрать, нарисовать, открыть из файла и надеть. */
-final class SkinsPage extends JPanel {
+final class SkinsPage extends Ui.Page {
     private final MainWindow win;
-    private final Ui.Column list = new Ui.Column("insets 22 28 28 24, wrap, gap 0");
+    private final Ui.Column list = new Ui.Column("insets 10 18 10 4, wrap, gap 0");
 
     SkinsPage(MainWindow win) {
-        super(new BorderLayout());
+        super(t("Скины"), new Ui.Glass("insets 8 0 8 3", "[grow,fill]", "[grow,fill]"));
         this.win = win;
-        setOpaque(false);
-        add(Ui.scroll(list));
+        sheet.add(Ui.scroll(list), "hmin 0");
         fill();
     }
 
     private void fill() {
         list.removeAll();
-        list.add(Ui.label(t("Скины"), Theme.display(26f), Theme.text), "gapbottom 6");
         Account who = Account.active();
         String about = who == null ? t("Собери человечка из готовых вещей или нарисуй сам. Надеть его можно будет, когда появится профиль.")
                 : who.microsoft() ? t("Скин уходит в твою учётную запись Minecraft, и его видят все игроки.")

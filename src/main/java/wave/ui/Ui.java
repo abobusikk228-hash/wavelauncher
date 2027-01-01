@@ -9,6 +9,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.*;
 import java.io.File;
 import java.net.URI;
 import java.nio.file.*;
@@ -112,19 +113,28 @@ final class Ui {
         return f;
     }
 
+    /** Место под полосу занято всегда: так содержимое не прыгает, когда она появляется. */
     static JScrollPane scroll(JComponent c) {
-        return scroll(c, Theme.bg);
+        JScrollPane s = new JScrollPane(c, ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER) {
+            /** Новые строки меняют и высоту листа, на котором лежит прокрутка. */
+            @Override public boolean isValidateRoot() {
+                return false;
+            }
+        };
+        clear(s);
+        s.getVerticalScrollBar().setUnitIncrement(24);
+        return s;
     }
 
-    /** Место под полосу занято всегда: так содержимое не прыгает, когда она появляется. */
-    static JScrollPane scroll(JComponent c, Color track) {
-        JScrollPane s = new JScrollPane(c, ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    /** Делает прокрутку прозрачной: под ней лес или панель. */
+    static void clear(JScrollPane s) {
         s.setBorder(null);
         s.setOpaque(false);
         s.getViewport().setOpaque(false);
-        s.getVerticalScrollBar().setUnitIncrement(24);
-        s.getVerticalScrollBar().putClientProperty("FlatLaf.style", "track: " + Theme.hex(track) + "; hoverTrackColor: " + Theme.hex(track));
-        return s;
+        for (JScrollBar b : new JScrollBar[]{s.getVerticalScrollBar(), s.getHorizontalScrollBar()}) {
+            b.setOpaque(false);
+            b.putClientProperty("FlatLaf.style", "track: #00000000; hoverTrackColor: #00000000");
+        }
     }
 
     /** Столбец, который тянется по ширине прокрутки, а не вылезает за неё. */
@@ -167,6 +177,150 @@ final class Ui {
         }
     }
 
+    // ---------- Поверхности ----------
+
+    private static Color alpha(Color c, double a) {
+        return new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) Math.round(255 * Math.max(0, Math.min(1, a))));
+    }
+
+    /** Светлый налёт, которым детали приподнимаются над фоном, каким бы он ни был. */
+    static Color lift(double a) {
+        return Theme.dark ? alpha(Color.WHITE, a) : alpha(Color.WHITE, Math.min(1, .45 + a * 3.4));
+    }
+
+    /** Углубление: дорожки переключателей и полос. */
+    static Color sink() {
+        return Theme.dark ? alpha(Color.BLACK, .28) : alpha(Theme.text, .08);
+    }
+
+    static RoundRectangle2D round(Component c, double arc) {
+        return new RoundRectangle2D.Double(0, 0, c.getWidth(), c.getHeight(), arc, arc);
+    }
+
+    /** Тонкий край: сверху на него падает свет. */
+    static void edge(Graphics2D g, Component c, double arc, double strength) {
+        Color top = Theme.dark ? alpha(Color.WHITE, .17 * strength) : alpha(Theme.text, .10 * strength), low = Theme.dark ? alpha(Color.WHITE, .05 * strength) : alpha(Theme.text, .17 * strength);
+        g.setPaint(new GradientPaint(0, 0, top, 0, Math.max(1, Math.min(c.getHeight(), 60)), low));
+        g.setStroke(new BasicStroke(1));
+        g.draw(new RoundRectangle2D.Double(.5, .5, c.getWidth() - 1, c.getHeight() - 1, arc - 1, arc - 1));
+    }
+
+    private static boolean onGlass(Component c) {
+        return SwingUtilities.getAncestorOfClass(Glass.class, c) != null;
+    }
+
+    /** Стекло под деталью, которая лежит прямо на лесу. */
+    static void under(Graphics2D g, Component c, double arc) {
+        Backdrop b = Backdrop.behind(c);
+        if (b != null && !onGlass(c)) b.glass(g, c, round(c, arc));
+    }
+
+    /** Заливка плашки. На стекле это светлый налёт, прямо на лесу своё стекло, в диалоге ровный цвет. */
+    static void plate(Graphics2D g, Component c, Color fill, double arc, boolean hot) {
+        Shape s = round(c, arc);
+        Backdrop b = Backdrop.behind(c);
+        boolean plain = fill == Theme.surface;
+        if (onGlass(c)) {
+            g.setColor(plain ? lift(hot ? .11 : .06) : alpha(fill, .72));
+            g.fill(s);
+        } else if (b != null) {
+            b.glass(g, c, s);
+            if (!plain || hot) {
+                g.setColor(plain ? lift(.07) : alpha(fill, .6));
+                g.fill(s);
+            }
+        } else {
+            g.setColor(hot ? Theme.mix(fill, Theme.text, .05) : fill);
+            g.fill(s);
+        }
+        edge(g, c, arc, plain || onGlass(c) ? .7 : 1);
+    }
+
+    /** Панель из матового стекла поверх леса. Всё, что на ней, рисуется уже по ней. */
+    static class Glass extends JPanel {
+        static final int ARC = 20;
+        /** На верхнем краю лежит снег. */
+        boolean snowy;
+
+        Glass(String layout, String cols, String rows) {
+            super(new MigLayout(layout, cols, rows));
+            setOpaque(false);
+        }
+
+        @Override public void addNotify() {
+            super.addNotify();
+            Backdrop.pane(this, true);
+        }
+
+        @Override public void removeNotify() {
+            Backdrop.pane(this, false);
+            super.removeNotify();
+        }
+
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            Theme.smooth(g2);
+            Shape s = round(this, ARC);
+            Backdrop b = Backdrop.behind(this);
+            if (b != null) b.glass(g2, this, s);
+            else {
+                g2.setColor(Theme.surface);
+                g2.fill(s);
+            }
+            edge(g2, this, ARC, 1);
+            g2.dispose();
+        }
+
+        @Override protected void paintChildren(Graphics g) {
+            super.paintChildren(g);
+            if (!snowy || !Holiday.winter()) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            Holiday.cap(g2, 9, 0, getWidth() - 18, 3, getWidth());
+            g2.dispose();
+        }
+    }
+
+    /** Место для надписей прямо на лесу: лес под ним притенён. */
+    static class Shade extends JPanel {
+        Shade(String layout, String cols, String rows) {
+            super(new MigLayout(layout, cols, rows));
+            setOpaque(false);
+        }
+
+        @Override public void addNotify() {
+            super.addNotify();
+            Backdrop.shade(this, true);
+        }
+
+        @Override public void removeNotify() {
+            Backdrop.shade(this, false);
+            super.removeNotify();
+        }
+    }
+
+    /** Раздел лаунчера: название на лесу, остальное на стеклянном листе. */
+    static class Page extends JPanel {
+        final Shade head = new Shade("insets 34 24 16 18, hidemode 3", "[grow,fill]8[]8[]", "[36!,center]");
+        final Glass sheet;
+
+        Page(String title, Glass sheet) {
+            super(new MigLayout("insets 0, gap 0, wrap", "[grow,fill]", "[][shrink 100]0:push"));
+            this.sheet = sheet;
+            setOpaque(false);
+            head.add(label(title, Theme.display(27f), Theme.text), "wmin 0");
+            sheet.snowy = true;
+            add(head);
+            add(sheet, "gapx 16 16, gapbottom 16, wmin 0, hmin 160");
+        }
+
+        /** Лист во всё окно или по содержимому: тогда под ним виден лес. */
+        void tall(boolean all) {
+            ((MigLayout) getLayout()).setRowConstraints(all ? "[][grow,fill]" : "[][shrink 100]0:push");
+            revalidate();
+            repaint();
+        }
+    }
+
     /** Плашка со скруглёнными углами. */
     static class Card extends JPanel {
         Color fill;
@@ -180,8 +334,44 @@ final class Ui {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.smooth(g2);
-            g2.setColor(fill);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+            plate(g2, this, fill, 16, false);
+            g2.dispose();
+        }
+    }
+
+    /** Полоса загрузки из делений, как полоса опыта в игре. */
+    static final class Bar extends Drawn {
+        private double level = -1;
+
+        Bar() {
+            setPreferredSize(new Dimension(182, 12));
+            setMinimumSize(new Dimension(60, 12));
+        }
+
+        /** От 0 до 1; меньше нуля, когда неизвестно, сколько осталось. */
+        void set(double v) {
+            level = v;
+            repaint();
+        }
+
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            int w = getWidth(), h = getHeight(), cell = Math.max(10, Math.round(w / 18f));
+            double now = System.currentTimeMillis() / 1000.0;
+            g2.setColor(new Color(0, 0, 0, Theme.dark ? 150 : 110));
+            g2.fillRect(2, 0, w - 4, h);
+            g2.fillRect(0, 2, w, h - 4);
+            int run = (int) (now * 90 % (w + w / 3.0)) - w / 3, from = level < 0 ? Math.max(2, run) : 2, to = level < 0 ? Math.min(w - 2, run + w / 3) : 2 + (int) Math.round((w - 4) * Math.min(1, level));
+            if (to > from) {
+                g2.setColor(new Color(0x6FBF2B));
+                g2.fillRect(from, 2, to - from, h - 4);
+                g2.setColor(new Color(0xB4F36B));
+                g2.fillRect(from, 2, to - from, 2);
+                g2.setColor(new Color(0x3F7F16));
+                g2.fillRect(from, h - 4, to - from, 2);
+            }
+            g2.setColor(new Color(0, 0, 0, 90));
+            for (int x = cell; x < w - 4; x += cell) g2.fillRect(x, 2, 2, h - 4);
             g2.dispose();
         }
     }
@@ -227,22 +417,48 @@ final class Ui {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.smooth(g2);
             boolean hot = getModel().isRollover() && isEnabled(), down = getModel().isArmed() && getModel().isPressed();
-            Color fill = switch (kind) {
-                case MAIN -> isEnabled() ? Theme.mix(accent, down ? Color.BLACK : Color.WHITE, down ? .12 : hot ? .14 : 0) : Theme.raised;
-                case PLAIN, DANGER -> Theme.mix(Theme.raised, Theme.text, (Theme.dark ? 0 : .07) + (down ? .16 : hot ? .09 : 0));
-                case GHOST -> hot || down ? Theme.mix(Theme.raised, Theme.text, down ? .12 : .02) : null;
-            };
-            if (fill != null) {
-                g2.setColor(fill);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+            int w = getWidth(), h = getHeight(), lip = 3;
+            switch (kind) {
+                case MAIN -> {
+                    if (!isEnabled()) {
+                        g2.setColor(lift(.07));
+                        g2.fill(round(this, 14));
+                        break;
+                    }
+                    // Нижняя грань, как у блока: при нажатии кнопка на неё садится
+                    Color top = Theme.mix(accent, Color.WHITE, hot ? .34 : .2), low = Theme.mix(accent, Color.WHITE, hot ? .14 : 0);
+                    g2.setColor(Theme.mix(accent, Color.BLACK, .42));
+                    g2.fill(new RoundRectangle2D.Double(0, lip, w, h - lip, 14, 14));
+                    g2.setPaint(new GradientPaint(0, 0, top, 0, h, low));
+                    g2.fill(new RoundRectangle2D.Double(0, down ? lip - 1 : 0, w, h - lip, 14, 14));
+                }
+                case PLAIN, DANGER -> {
+                    under(g2, this, 14);
+                    g2.setColor(lift(!isEnabled() ? .04 : down ? .06 : hot ? .19 : .11));
+                    g2.fill(round(this, 14));
+                    if (kind == Kind.DANGER && hot) {
+                        g2.setColor(alpha(Theme.danger, .16));
+                        g2.fill(round(this, 14));
+                    }
+                    edge(g2, this, 14, hot ? 1.5 : 1);
+                }
+                case GHOST -> {
+                    if (hot || down) {
+                        g2.setColor(Theme.dark ? alpha(Color.WHITE, down ? .08 : .14) : alpha(Theme.text, down ? .12 : .07));
+                        g2.fill(round(this, 14));
+                    }
+                }
             }
             if (ring(this)) {
                 g2.setColor(kind == Kind.MAIN ? Theme.text : Theme.accent);
                 g2.setStroke(new BasicStroke(1.6f));
-                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 13, 13);
+                g2.drawRoundRect(1, 1, w - 3, h - 3, 13, 13);
             }
             g2.dispose();
-            super.paintComponent(g);
+            Graphics t = g.create();
+            if (kind == Kind.MAIN) t.translate(0, down ? 0 : -1);
+            super.paintComponent(t);
+            t.dispose();
         }
     }
 
@@ -256,6 +472,36 @@ final class Ui {
 
     static Btn iconButton(String icon, String tip, Runnable a) {
         return new Btn("", icon, Kind.GHOST, a).tip(tip);
+    }
+
+    /** Маленькая кнопка-подсказка; on: она сейчас включена. */
+    static JComponent chip(String text, boolean on, Runnable action) {
+        JButton b = new JButton(text) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Theme.smooth(g2);
+                under(g2, this, getHeight());
+                g2.setColor(on ? alpha(Theme.accent, .32) : lift(getModel().isRollover() ? .17 : .09));
+                g2.fill(round(this, getHeight()));
+                edge(g2, this, getHeight(), 1);
+                if (ring(this)) {
+                    g2.setColor(Theme.accent);
+                    g2.setStroke(new BasicStroke(1.5f));
+                    g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, getHeight() - 2, getHeight() - 2);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        b.setFont(Theme.body(12.5f));
+        b.setForeground(Theme.text);
+        b.setBorder(new EmptyBorder(5, 12, 5, 12));
+        b.setContentAreaFilled(false);
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.getAccessibleContext().setAccessibleDescription(on ? t("Включено") : null);
+        b.addActionListener(e -> action.run());
+        return b;
     }
 
     /** Выключатель. */
@@ -277,10 +523,13 @@ final class Ui {
             Theme.smooth(g2);
             if (!isEnabled()) g2.setComposite(AlphaComposite.SrcOver.derive(.4f));
             boolean on = isSelected();
-            g2.setColor(on ? Theme.accent : Theme.mix(Theme.raised, Theme.text, .22));
-            g2.fillRoundRect(2, 2, 36, 20, 20, 20);
-            g2.setColor(on ? Theme.onAccent : Theme.surface);
-            g2.fillOval(on ? 21 : 5, 5, 14, 14);
+            if (on) g2.setPaint(new GradientPaint(0, 2, Theme.mix(Theme.accent, Color.WHITE, .16), 0, 22, Theme.accent));
+            else g2.setColor(Theme.dark ? alpha(Color.WHITE, .17) : alpha(Theme.text, .24));
+            g2.fillRoundRect(1, 1, 38, 22, 22, 22);
+            g2.setColor(new Color(0, 0, 0, 60));
+            g2.fillOval(on ? 20 : 4, 5, 16, 16);
+            g2.setColor(Color.WHITE);
+            g2.fillOval(on ? 20 : 4, 4, 16, 16);
             if (ring(this)) {
                 g2.setColor(Theme.text);
                 g2.setStroke(new BasicStroke(1.5f));
@@ -308,8 +557,9 @@ final class Ui {
                     Graphics2D g2 = (Graphics2D) g.create();
                     Theme.smooth(g2);
                     if (isSelected() || getModel().isRollover()) {
-                        g2.setColor(isSelected() ? Theme.mix(Theme.raised, Theme.text, .14) : Theme.mix(Theme.surface, Theme.text, .06));
-                        g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                        g2.setColor(isSelected() ? lift(.19) : Theme.dark ? alpha(Color.WHITE, .06) : alpha(Color.WHITE, .4));
+                        g2.fill(round(this, 10));
+                        if (isSelected()) edge(g2, this, 10, 1);
                     }
                     if (ring(this)) {
                         g2.setColor(Theme.accent);
@@ -368,8 +618,9 @@ final class Ui {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.smooth(g2);
-            g2.setColor(Theme.surface);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+            under(g2, this, 14);
+            g2.setColor(sink());
+            g2.fill(round(this, 14));
             g2.dispose();
         }
     }

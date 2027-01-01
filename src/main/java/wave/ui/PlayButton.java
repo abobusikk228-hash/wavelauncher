@@ -23,14 +23,14 @@ final class PlayButton extends JButton {
     private State state;
 
     PlayButton(Runnable action) {
-        setFont(Theme.display(19f));
+        setFont(Theme.display(21f));
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);
         setOpaque(false);
         setIconTextGap(10);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        setPreferredSize(new Dimension(196, 54));
+        setPreferredSize(new Dimension(226, 66));
         setMinimumSize(getPreferredSize());
         addActionListener(e -> action.run());
         show(State.PLAY, Theme.accent);
@@ -43,7 +43,7 @@ final class PlayButton extends JButton {
         Color fg = s == State.PLAY ? ink(accent) : Theme.text;
         setForeground(fg);
         setText(t(s.text));
-        setIcon(Theme.icon(s.icon, 22, fg));
+        setIcon(Theme.icon(s.icon, 24, fg));
         repaint();
     }
 
@@ -73,24 +73,45 @@ final class PlayButton extends JButton {
     @Override protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         boolean hot = getModel().isRollover(), down = getModel().isPressed() && getModel().isArmed();
-        Color base = state == State.PLAY ? accent : Theme.mix(Theme.raised, Theme.text, .12);
-        int w = getWidth(), h = getHeight(), lip = down ? 0 : 4;
-        // Нижняя грань, как у блока; при нажатии кнопка «проседает»
-        g2.setColor(Theme.mix(base, Color.BLACK, .35));
-        g2.fill(stepped(0, 4, w, h - 4));
-        g2.setColor(Theme.mix(base, Color.WHITE, hot ? .14 : 0));
-        g2.fill(stepped(0, 4 - lip, w, h - 4));
+        Color base = state == State.PLAY ? accent : Theme.dark ? new Color(0x3B4B5E) : new Color(0xD3DEE9);
+        if (hot) base = Theme.mix(base, Color.WHITE, .12);
+        int w = getWidth(), h = getHeight(), lip = 6, y = down ? lip - 2 : 0, s = 4;
+        // Тень на лесу и нижняя грань, как у блока; при нажатии кнопка «проседает»
+        g2.setColor(new Color(0, 0, 0, 70));
+        g2.fill(stepped(0, lip + 2, w, h - lip - 2));
+        g2.setColor(Theme.mix(base, Color.BLACK, .5));
+        g2.fill(stepped(0, lip, w, h - lip - 2));
+        Shape face = stepped(0, y, w, h - lip - 2);
+        g2.setColor(base);
+        g2.fill(face);
+        Shape clip = g2.getClip();
+        g2.clip(face);
+        int fh = h - lip - 2;
+        // Крапинки, как на текстуре блока
+        for (int cy = 0; cy < fh / s; cy++) for (int cx = 0; cx < w / s; cx++) {
+            double n = BlockArt.noise(cx, cy, 31);
+            if (n > .3 && n < .72) continue;
+            g2.setColor(n > .5 ? new Color(255, 255, 255, n > .88 ? 34 : 18) : new Color(0, 0, 0, n < .12 ? 26 : 14));
+            g2.fillRect(cx * s, y + cy * s, s, s);
+        }
+        g2.setColor(new Color(255, 255, 255, 95));
+        g2.fillRect(2 * s, y, w - 4 * s, s);
+        g2.fillRect(0, y + 2 * s, s, fh - 4 * s);
+        g2.fillRect(s, y + s, s, s);
+        g2.setColor(new Color(0, 0, 0, 48));
+        g2.fillRect(2 * s, y + fh - s, w - 4 * s, s);
+        g2.fillRect(w - s, y + 2 * s, s, fh - 4 * s);
+        g2.fillRect(w - 2 * s, y + fh - 2 * s, s, s);
+        g2.setClip(clip);
         if (Ui.ring(this)) {
             g2.setColor(Theme.text);
             g2.setStroke(new BasicStroke(2));
-            g2.draw(stepped(1, 5 - lip, w - 3, h - 7));
+            g2.draw(stepped(1, y + 1, w - 3, fh - 3));
         }
-        g2.translate(0, 2 - lip);
+        g2.translate(0, y - lip / 2 - 1);
         super.paintComponent(g2);
-        if (Holiday.on()) {
-            g2.translate(0, 2);
-            Holiday.cap(g2, 8, 0, w - 16, 4, 3);
-        }
+        g2.translate(0, 1 + lip / 2);
+        if (Holiday.winter()) Holiday.cap(g2, 8, 0, w - 16, 4, 3);
         g2.dispose();
     }
 }

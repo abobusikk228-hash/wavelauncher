@@ -62,18 +62,24 @@ class WaveHeader extends JPanel {
     @Override public void addNotify() {
         super.addNotify();
         Holiday.watch(this);
+        if (hat == null) Backdrop.shade(this, true);
         if (moving) timer.start();
     }
 
     @Override public void removeNotify() {
         timer.stop();
         Holiday.leave(this);
+        Backdrop.shade(this, false);
         super.removeNotify();
     }
 
     @Override protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         int w = getWidth(), h = getHeight();
+        if (Backdrop.behind(this) != null) {
+            g2.dispose();
+            return;
+        }
         g2.setColor(Theme.surface);
         g2.fillRect(0, 0, w, h);
         boolean festive = Holiday.on();

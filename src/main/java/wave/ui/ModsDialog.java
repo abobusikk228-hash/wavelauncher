@@ -57,7 +57,7 @@ final class ModsDialog extends JDialog {
         JPanel p = Ui.panel("insets 20 0 18 0, wrap, gap 0", "[" + WIDTH + ",grow,fill]", "[]6[]14[grow,fill]12[]16[]");
         p.add(title, "gapx 20 20");
         p.add(about, "w " + (WIDTH - 40) + "!, gapx 20 20");
-        p.add(Ui.scroll(rows, Theme.surface), "w 10, hmin 60");
+        p.add(Ui.scroll(rows), "w 10, hmin 60");
         p.add(state);
         JPanel foot = Ui.panel("insets 0 20 0 20", "", "[]");
         foot.add(new JLabel(), "pushx");
@@ -214,8 +214,7 @@ final class ModsDialog extends JDialog {
         job.stage = text;
         state.removeAll();
         JLabel l = Ui.muted(text);
-        JProgressBar bar = new JProgressBar(0, 1000);
-        bar.setIndeterminate(true);
+        Ui.Bar bar = new Ui.Bar();
         state.add(l, "wmin 0");
         state.add(bar, "w 200!");
         fix.setEnabled(false);
@@ -224,8 +223,7 @@ final class ModsDialog extends JDialog {
         timer = new Timer(120, e -> {
             l.setText(MainWindow.progress(mine));
             long t = mine.total.get();
-            bar.setIndeterminate(t == 0);
-            if (t > 0) bar.setValue((int) (1000 * Math.min(1, (double) mine.done.get() / t)));
+            bar.set(t > 0 ? (double) mine.done.get() / t : -1);
         });
         timer.start();
         if (isShowing()) fit();

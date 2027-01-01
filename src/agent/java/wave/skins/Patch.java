@@ -13,6 +13,14 @@ import java.util.*;
 final class Patch implements ClassFileTransformer {
     private static final String PROFILE = "(Lcom/mojang/authlib/GameProfile;", PROPERTY = "(Lcom/mojang/authlib/properties/Property;";
     static final String OLD = "wave$";
+    private static final String NOTHING = "";
+    private final boolean skins, guest;
+
+    /** guest: игрок без лицензии. Перед входом игра отмечается на сайте Minecraft, ему там откажут, и она прервёт вход сама. */
+    Patch(boolean skins, boolean guest) {
+        this.skins = skins;
+        this.guest = guest;
+    }
 
     @Override public byte[] transform(ClassLoader loader, String name, Class<?> again, ProtectionDomain domain, byte[] code) {
         if (name == null || !name.startsWith("com/mojang/authlib/") || !name.endsWith("SessionService")) return null;
@@ -25,8 +33,11 @@ final class Patch implements ClassFileTransformer {
         }
     }
 
-    /** Чем дополнить метод; null, если его не трогаем. */
-    private static String hook(String name, String type) {
+    /** Чем дополнить метод; null, если его не трогаем, и NOTHING, если он не должен ничего делать. */
+    private String hook(String name, String type) {
+        // Кого пускать, всё равно решает тот, к кому заходят: сервер с проверкой лицензии по-прежнему откажет, а мир друга пустит
+        if (guest && name.equals("joinServer") && type.endsWith(")V")) return NOTHING;
+        if (!skins) return null;
         if (name.equals("getTextures") && type.equals(PROFILE + "Z)Ljava/util/Map;")) return "wave.skins.Hook$Textures";
         if (name.equals("getPackedTextures") && type.startsWith(PROFILE + ")L")) return "wave.skins.Hook$Packed";
         if (name.equals("unpackTextures") && type.startsWith(PROPERTY + ")L")) return "wave.skins.Hook$Unpacked";
@@ -34,7 +45,7 @@ final class Patch implements ClassFileTransformer {
     }
 
     /** Новый класс или null, если менять в нём нечего. */
-    static byte[] patch(byte[] code) throws IOException {
+    byte[] patch(byte[] code) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(code));
         in.readInt();
         in.readInt();
@@ -75,7 +86,8 @@ final class Patch implements ClassFileTransformer {
             int other = pool.text(OLD + name);
             changed[m[0] + 2] = (byte) (other >> 8);
             changed[m[0] + 3] = (byte) other;
-            wrapper(new DataOutputStream(added), pool, self, m, name, type, hook);
+            if (hook.equals(NOTHING)) nothing(new DataOutputStream(added), pool, m, type);
+            else wrapper(new DataOutputStream(added), pool, self, m, name, type, hook);
             n++;
         }
         if (n == 0) return null;
@@ -105,6 +117,28 @@ final class Patch implements ClassFileTransformer {
                 in.skipBytes(in.readInt());
             }
         }
+    }
+
+    /** Метод из одного возврата. */
+    private static void nothing(DataOutputStream out, Pool pool, int[] m, String type) throws IOException {
+        int locals = 1;
+        for (int i = 1; type.charAt(i) != ')'; i++, locals++) {
+            if (type.charAt(i) == 'J' || type.charAt(i) == 'D') locals++;
+            while (type.charAt(i) == '[') i++;
+            if (type.charAt(i) == 'L') i = type.indexOf(';', i);
+        }
+        out.writeShort(m[1]);
+        out.writeShort(m[2]);
+        out.writeShort(m[3]);
+        out.writeShort(1);
+        out.writeShort(pool.text("Code"));
+        out.writeInt(13);
+        out.writeShort(0);
+        out.writeShort(locals);
+        out.writeInt(1);
+        out.write(0xb1);
+        out.writeShort(0);
+        out.writeShort(0);
     }
 
     private static void wrapper(DataOutputStream out, Pool pool, String self, int[] m, String name, String type, String hook) throws IOException {

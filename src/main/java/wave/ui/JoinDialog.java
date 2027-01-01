@@ -19,6 +19,9 @@ final class JoinDialog extends JDialog {
     private Invite invite;
     /** Сборка, которая уже появилась по приглашению от этого друга. */
     private Instance old;
+    /** Что с миром друга; null, пока неизвестно. */
+    private Tunnel.World world;
+    private int request;
 
     JoinDialog(MainWindow win) {
         super(win.frame, t("Зайти к другу"), true);
@@ -27,7 +30,7 @@ final class JoinDialog extends JDialog {
         code.setLineWrap(true);
         code.setFont(Theme.mono(12f));
         code.setForeground(Theme.text);
-        code.setBackground(Theme.raised);
+        code.setBackground(Theme.field);
         code.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         code.getAccessibleContext().setAccessibleName(t("Код приглашения"));
         JScrollPane box = new JScrollPane(code);
@@ -45,7 +48,15 @@ final class JoinDialog extends JDialog {
         setContentPane(SetupTab.wrap(root));
         Ui.onEscape(this);
         String s = clipboard();
-        if (Invite.in(s)) paste(s);
+        if (Invite.in(s)) {
+            paste(s);
+            // Приглашение уже на месте: остаётся нажать Enter
+            addWindowListener(new java.awt.event.WindowAdapter() {
+                @Override public void windowOpened(java.awt.event.WindowEvent e) {
+                    go.requestFocusInWindow();
+                }
+            });
+        }
         code.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             private void changed() {
                 SwingUtilities.invokeLater(JoinDialog.this::read);
@@ -86,16 +97,38 @@ final class JoinDialog extends JDialog {
         found.removeAll();
         invite = null;
         old = null;
+        world = null;
+        request++;
         if (!code.getText().isBlank()) try {
             invite = Invite.read(code.getText());
             old = win.instances().stream().filter(i -> invite.id.equals(i.joined)).findFirst().orElse(null);
             found.add(card(), "wmin 0");
+            if (invite.world) look();
         } catch (IOException e) {
             found.add(Ui.text(Ui.reason(e), Theme.danger), "wmin 0");
         }
-        go.setEnabled(invite != null);
-        go.setText(old != null ? t("Обновить и играть") : invite != null && !now() ? t("Поставить") : t("Поставить и играть"));
+        label();
         Ui.fit(this);
+    }
+
+    private void label() {
+        go.setEnabled(invite != null && world != Tunnel.World.GONE);
+        go.setText(old != null ? t("Обновить и играть") : invite != null && !now() ? t("Поставить") : t("Поставить и играть"));
+    }
+
+    /** Открыт ли мир прямо сейчас. */
+    private void look() {
+        int mine = request;
+        Ui.bg(() -> Tunnel.look(invite.server), w -> {
+            if (mine != request) return;
+            world = w;
+            found.removeAll();
+            found.add(card(), "wmin 0");
+            label();
+            Ui.fit(this);
+        }, e -> {
+            // Узнать не вышло, но зайти может и получиться
+        });
     }
 
     /** Можно ли запускать игру сразу: без файлов, которых нет в коде, на сервер всё равно не пустят. */
@@ -110,7 +143,12 @@ final class JoinDialog extends JDialog {
         c.add(Ui.label(invite.name, Theme.bold(15f), Theme.text), "wmin 0, wrap");
         int mods = invite.count(Content.Kind.MODS);
         c.add(Ui.muted(invite.versionTitle() + (mods > 0 ? ", " + plural(mods, "мод|мода|модов") : "")), "wmin 0, wrap");
-        c.add(Ui.muted(invite.server.isEmpty() ? t("Сервер в коде не указан") : t("Сервер: {0}", invite.server)), "wmin 0, wrap");
+        c.add(Ui.muted(invite.world ? t("Зовёт к себе в мир") : invite.server.isEmpty() ? t("Сервер в коде не указан") : t("Сервер: {0}", invite.server)), "wmin 0, wrap");
+        if (world != null) c.add(Ui.text(switch (world) {
+            case OPEN -> t("Мир уже открыт, можно заходить.");
+            case CLOSED -> t("Друг ещё не открыл мир. Ставь сборку, он как раз успеет.");
+            case GONE -> t("Этот код уже не работает: он живёт, пока у друга открыт лаунчер. Попроси у него новый.");
+        }, world == Tunnel.World.GONE ? Theme.danger : Theme.text), "skip, wmin 0, gaptop 8, wrap");
         if (old != null) c.add(Ui.text(t("У тебя уже есть «{0}» от этого друга. Моды станут такими же, как у него сейчас, миры и настройки останутся.", old.name), Theme.text), "skip, wmin 0, gaptop 8, wrap");
         if (!invite.missing.isEmpty()) c.add(Ui.text(t("Попроси у друга файлы, которых нет на Modrinth: {0}", names(invite.missing)), Theme.warn), "skip, wmin 0, gaptop 8, wrap");
         return c;
@@ -139,9 +177,21 @@ final class JoinDialog extends JDialog {
                 return;
             }
             if (j.lost() > 0) win.toast(t("Части модов на Modrinth уже нет: {0}. Без них сервер может не пустить", j.lost()), true);
-            win.play(j.instance(), GameLauncher.Target.MENU, false);
+            if (v.world) enter(j.instance(), v.server);
+            else win.play(j.instance(), GameLauncher.Target.MENU, false);
         };
         if (was != null) win.busy(was, t("Обновляю сборку друга"), false, job -> v.join(was, job), done);
         else win.task(t("Ставлю «{0}»", v.name), job -> v.join(null, job), done);
+    }
+
+    /** Пока ставились моды, друг мог закрыть лаунчер: тогда запускать игру незачем. */
+    private void enter(Instance in, String server) {
+        Ui.bg(() -> Tunnel.look(server), w -> {
+            if (w == Tunnel.World.GONE) win.toast(t("Сборка готова, но друг уже закрыл лаунчер. Попроси у него новый код"), true);
+            else {
+                if (w == Tunnel.World.CLOSED) win.toast(t("Друг ещё не открыл мир. Если игра не пустит, зайди через «Сетевую игру»: там есть «Мир друга»"), false);
+                win.play(in, new GameLauncher.Target(null, server), false);
+            }
+        }, e -> win.play(in, new GameLauncher.Target(null, server), false));
     }
 }

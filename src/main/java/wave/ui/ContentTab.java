@@ -20,7 +20,7 @@ final class ContentTab extends JPanel {
     private final Ui.Btn add, updateAll;
     private final JComboBox<String> sort = new JComboBox<>(new String[]{t("По популярности"), t("По совпадению"), t("Недавно обновлённые"), t("Новые")});
     private static final String[] SORTS = {"downloads", "relevance", "updated", "newest"};
-    private final Ui.Column rows = new Ui.Column("insets 0 24 24 13, gap 6, wrap");
+    private final Ui.Column rows = new Ui.Column("insets 0 16 8 2, gap 6, wrap");
     private final JScrollPane scroll = Ui.scroll(rows);
 
     private List<Content.Item> items = List.of();
@@ -46,7 +46,7 @@ final class ContentTab extends JPanel {
         updateAll.setVisible(false);
         add = Ui.button(t("Из файла"), "plus", this::addFile);
 
-        JPanel bar = Ui.panel("insets 0 24 0 24, hidemode 3", "[][grow,fill][][][]", "[]");
+        JPanel bar = Ui.panel("insets 0 16 0 13, hidemode 3", "[][grow,fill][][][]", "[]");
         bar.add(mode);
         bar.add(search, "wmin 64, h 34!");
         bar.add(sort, "h 34!");

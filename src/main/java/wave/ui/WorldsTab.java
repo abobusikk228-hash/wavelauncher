@@ -12,8 +12,8 @@ import java.util.List;
 final class WorldsTab extends JPanel {
     private final MainWindow win;
     private final Instance in;
-    private final Ui.Column rows = new Ui.Column("insets 10 24 24 13, gap 6, wrap");
-    private final JPanel bar = Ui.panel("insets 6 24 0 24, hidemode 3", "[][grow][]", "[]");
+    private final Ui.Column rows = new Ui.Column("insets 10 16 8 2, gap 6, wrap");
+    private final JPanel bar = Ui.panel("insets 6 16 0 13, hidemode 3", "[][grow][]", "[]");
     private final Ui.Btn create;
     private boolean direct;
     private WorldMaker.Can can;

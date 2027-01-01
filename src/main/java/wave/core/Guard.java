@@ -249,7 +249,8 @@ public final class Guard {
 
     private static synchronized void remember(Collection<Path> files) throws IOException {
         if (files.isEmpty()) return;
-        for (Path p : files) if (p.toString().matches("(?i).*\\.(jar|zip|litemod)") && Files.exists(p)) load().add(key(p));
+        Set<String> seen = load();
+        for (Path p : files) if (p.toString().matches("(?i).*\\.(jar|zip|litemod)") && Files.exists(p)) seen.add(key(p));
         // Удалённые и заменённые файлы помнить незачем
         for (Iterator<String> it = seen.iterator(); seen.size() > 20_000; it.remove()) it.next();
         try {

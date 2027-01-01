@@ -10,7 +10,7 @@ import java.util.*;
 
 /** Цвета, шрифты и значки. Палитра держится на морской воде: глубина для фона, пена для текста. */
 public final class Theme {
-    public static Color bg, surface, raised, line, text, muted, accent, onAccent, danger, warn;
+    public static Color bg, surface, raised, field, line, text, muted, accent, onAccent, danger, warn;
     public static boolean dark = true;
 
     private static final Font BODY = font("Onest-Regular"), BOLD = font("Onest-SemiBold"),
@@ -49,25 +49,26 @@ public final class Theme {
     public static void apply(boolean darkMode) {
         dark = darkMode;
         if (dark) {
-            bg = new Color(0x101B21);
-            surface = new Color(0x17262D);
-            raised = new Color(0x21343D);
-            line = new Color(0x2B414B);
-            text = new Color(0xE3EEEF);
-            muted = new Color(0x91A9B1);
-            accent = new Color(0x58C4CF);
-            onAccent = new Color(0x06232A);
+            bg = new Color(0x0E1620);
+            surface = new Color(0x15202D);
+            raised = new Color(0x213044);
+            field = new Color(0x1A2532);
+            line = new Color(0x31445B);
+            text = new Color(0xEAF1F8);
+            muted = new Color(0xA3B4C6);
+            accent = new Color(0x6CCBE8);
+            onAccent = new Color(0x06202C);
             danger = new Color(0xFF8F7C);
             warn = new Color(0xF0C36A);
         } else {
-            bg = new Color(0xDFE9EB);
-            surface = new Color(0xF2F7F7);
-            raised = new Color(0xFFFFFF);
-            line = new Color(0xC3D3D7);
-            text = new Color(0x10262E);
-            muted = new Color(0x4C656E);
-            accent = new Color(0x0B7280);
-            onAccent = new Color(0xF4FCFC);
+            bg = new Color(0xDDE6EF);
+            surface = new Color(0xF1F5FA);
+            raised = field = new Color(0xFFFFFF);
+            line = new Color(0xBFCDDB);
+            text = new Color(0x12202E);
+            muted = new Color(0x4A5D70);
+            accent = new Color(0x0D6C93);
+            onAccent = new Color(0xF4FAFE);
             danger = new Color(0xB3351F);
             warn = new Color(0x80590A);
         }
@@ -75,7 +76,7 @@ public final class Theme {
         d.put("@background", hex(surface));
         d.put("@foreground", hex(text));
         d.put("@accentColor", hex(accent));
-        d.put("@componentBackground", hex(raised));
+        d.put("@componentBackground", hex(field));
         d.put("@menuBackground", hex(raised));
         d.put("@disabledForeground", hex(muted));
         d.put("Component.borderColor", hex(line));
@@ -87,8 +88,7 @@ public final class Theme {
         d.put("ScrollBar.width", "11");
         d.put("ScrollBar.thumbArc", "999");
         d.put("ScrollBar.thumbInsets", "2,3,2,3");
-        d.put("ScrollBar.track", hex(bg));
-        d.put("ScrollBar.thumb", hex(mix(bg, text, .28)));
+        d.put("ScrollBar.thumb", hex(mix(bg, text, .32)));
         d.put("TitlePane.background", hex(surface));
         d.put("TitlePane.unifiedBackground", "false");
         d.put("PopupMenu.borderCornerRadius", "8");

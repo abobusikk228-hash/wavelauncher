@@ -221,6 +221,12 @@ class InviteTest {
         assertEquals(50, Invite.read(code).count(Content.Kind.MODS));
     }
 
+    private static byte[] unpack(String code) throws IOException {
+        try (var z = new InflaterInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(code.replaceAll("^WAVE-|-WAVE$", ""))))) {
+            return z.readAllBytes();
+        }
+    }
+
     private static String code(String json) throws IOException {
         var b = new ByteArrayOutputStream();
         try (var z = new DeflaterOutputStream(b)) {
@@ -246,8 +252,25 @@ class InviteTest {
         assertEquals("grass", v.icon);
         assertEquals("", v.server);
         assertEquals(List.of("a b"), v.missing);
-        assertTrue(assertThrows(IOException.class, () -> Invite.read(code("{\"v\":2}"))).getMessage().contains("новой версии"));
+        assertTrue(assertThrows(IOException.class, () -> Invite.read(code("{\"v\":3}"))).getMessage().contains("новой версии"));
         assertTrue(assertThrows(IOException.class, () -> Invite.read(code("{\"x\":\"" + " ".repeat(1 << 19) + "\"}"))).getMessage().contains("повреждён"));
+    }
+
+    @Test void inviteToTheWorld() throws IOException {
+        String a = Json.parse(new String(unpack(Invite.of(host, new Job()).to("one.eu.e4mc.link", true).code()), StandardCharsets.UTF_8)).toString();
+        assertTrue(a.contains("\"v\":2") && a.contains("\"world\":true"), "старый лаунчер должен попросить обновиться: " + a);
+        assertFalse(new String(unpack(invite("play.example.com").code()), StandardCharsets.UTF_8).contains("world"), "обычный код понимают и старые лаунчеры");
+        Invite one = Invite.read(Invite.of(host, new Job()).to("one.eu.e4mc.link", true).code());
+        assertTrue(one.world);
+        Instance in = one.join(null, new Job()).instance();
+        assertNull(in.server, "адрес мира временный, и кнопка «Играть» потом не должна на него вести");
+        assertEquals("one.eu.e4mc.link", in.friendServer);
+        Servers.add(in, "Свой", "play.example.com");
+        // В следующий раз адрес другой, и старый из списка игры пропадает
+        Instance again = Invite.read(Invite.of(host, new Job()).to("two.eu.e4mc.link", true).code()).join(in, new Job()).instance();
+        assertEquals(in.dir(), again.dir());
+        assertEquals(List.of(new Servers.Server("Мир друга", "two.eu.e4mc.link"), new Servers.Server("Свой", "play.example.com")), Servers.list(again));
+        assertFalse(Invite.read(code("{\"v\":2,\"id\":\"abcd1234\",\"mc\":\"1.21\",\"world\":true}")).world, "без адреса звать некуда");
     }
 
     @Test void addresses() {
