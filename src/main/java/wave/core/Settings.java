@@ -41,10 +41,12 @@ public final class Settings {
 
     public static synchronized Settings get() {
         if (current == null) {
-            try {
-                current = Files.exists(FILE) ? Json.GSON.fromJson(Json.read(FILE), Settings.class) : new Settings();
+            // Обычные настройки нужны уже при чтении: о повреждённом файле надо сказать на каком-то языке, а язык записан в нём же
+            current = new Settings();
+            if (Files.exists(FILE)) try {
+                current = Json.GSON.fromJson(Json.read(FILE), Settings.class);
             } catch (IOException | JsonParseException e) {
-                current = new Settings();
+                System.err.println(FILE + ": " + e.getMessage());
             }
             if (current.memory <= 0) current.memory = Memory.recommended();
         }

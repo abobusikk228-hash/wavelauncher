@@ -60,6 +60,7 @@ func TestReason(t *testing.T) {
 	for text, want := range map[string]string{
 		"": "",
 		"Picked up JAVA_TOOL_OPTIONS: -Da=b\r\nError: A JNI error has occurred\r\nException in thread \"main\" java.lang.UnsatisfiedLinkError: net.dll\r\n\tat a.b(C.java)\r\n": "Exception in thread \"main\" java.lang.UnsatisfiedLinkError: net.dll",
+		"java.lang.StackOverflowError\r\n\tat java.base/a.b(C.java:1)\r\n\tat wave.core.Json.read(Json.java:26)\r\n\tat wave.core.Lang.t(Lang.java:58)\r\n":                     "java.lang.StackOverflowError\nwave.core.Json.read(Json.java:26)",
 		"Error occurred during initialization of VM\nInitial heap size set to a larger value than the maximum heap size\n":                                                      "Error occurred during initialization of VM",
 	} {
 		if err := os.WriteFile(log, []byte(text), 0o644); err != nil {

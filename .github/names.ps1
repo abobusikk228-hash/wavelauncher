@@ -24,8 +24,10 @@ foreach ($try in 1, 2) {
     Write-Host "Start ${try}: the window opened after $i s"
     $window | Stop-Process
     $window.WaitForExit()
+    $data = @(Get-Item "$env:ProgramData\Wavelauncher-*")
+    # Такой файл остаётся, если компьютер выключился во время записи: второй раз лаунчер должен открыться и с ним
+    [IO.File]::WriteAllBytes("$($data[0])\settings.json", [byte[]]::new(400))
 }
-$data = @(Get-Item "$env:ProgramData\Wavelauncher-*")
 if ($data.Count -ne 1) { throw "Folders: $data" }
 if (Test-Path "$user\Roaming\Wavelauncher\java") { throw 'Java was downloaded again instead of being moved' }
 # В папке вход в аккаунт: посторонним туда нельзя

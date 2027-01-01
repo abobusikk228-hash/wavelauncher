@@ -190,11 +190,20 @@ func open(javaw, home, program, failed string) error {
 	return nil
 }
 
-// reason достаёт из вывода Java строку с причиной поломки.
+// reason достаёт из вывода Java строку с причиной поломки и место в самом лаунчере, где она случилась.
 func reason(log string) string {
 	data, _ := os.ReadFile(log)
+	why := cause(string(data))
+	if _, trace, ok := strings.Cut(string(data), "\tat wave."); ok && why != "" {
+		place, _, _ := strings.Cut(trace, "\n")
+		why += "\nwave." + strings.TrimSpace(place)
+	}
+	return why
+}
+
+func cause(text string) string {
 	first := ""
-	for _, line := range strings.Split(string(data), "\n") {
+	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "Picked up ") {
 			continue

@@ -103,7 +103,11 @@ public enum Loader {
     public JsonObject profile(String mc, String version, Job job) throws IOException {
         if (this == VANILLA) return new JsonObject();
         Path file = FileUtil.inside(Dirs.VERSIONS, id + "-" + mc + "-" + version + "/profile.json");
-        if (Files.isRegularFile(file)) return Json.read(file);
+        if (Files.isRegularFile(file)) try {
+            return Json.read(file);
+        } catch (IOException e) {
+            System.err.println(file + ": " + e.getMessage()); // повреждён: ставим загрузчик заново
+        }
         job.stage(t("Ставлю {0} {1}", title, version));
         JsonObject profile = switch (this) {
             case FABRIC -> Net.json("https://meta.fabricmc.net/v2/versions/loader/" + Modrinth.enc(mc) + "/" + Modrinth.enc(version) + "/profile/json").getAsJsonObject();

@@ -5,6 +5,8 @@ import static wave.core.Lang.t;
 import com.google.gson.*;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 
@@ -28,11 +30,15 @@ public final class Json {
         return e.getAsJsonObject();
     }
 
-    /** Пишет через временный файл, чтобы при сбое питания не остался обрезанный JSON. */
+    /** Пишет через временный файл и ждёт, пока он окажется на диске: иначе после сбоя питания JSON был бы пустым. */
     public static void write(Path file, Object value) throws IOException {
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.writeString(tmp, GSON.toJson(value), StandardCharsets.UTF_8);
+        ByteBuffer text = StandardCharsets.UTF_8.encode(GSON.toJson(value));
+        try (FileChannel out = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            while (text.hasRemaining()) out.write(text);
+            out.force(true);
+        }
         FileUtil.moveOver(tmp, file);
     }
 
