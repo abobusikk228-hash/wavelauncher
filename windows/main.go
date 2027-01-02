@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha1"
 	_ "embed"
 	"encoding/hex"
@@ -234,7 +235,8 @@ func unpack(dir string, next *update) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	if s, err := os.Stat(path); err != nil || s.Size() != int64(len(jar)) {
+	// Сверяем всё содержимое: файл могли и подменить
+	if old, err := os.ReadFile(path); err != nil || !bytes.Equal(old, jar) {
 		tmp := path + ".tmp"
 		if err := os.WriteFile(tmp, jar, 0o644); err != nil {
 			return "", err

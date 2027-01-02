@@ -69,10 +69,23 @@ final class Images {
         load(url, size, size, () -> Files.readAllBytes(cached(url)), ready);
     }
 
-    static Path cached(String url) throws IOException {
+    private static Path place(String url) {
         var md = FileUtil.sha1();
         md.update(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        Path f = Dirs.CACHE.resolve("images").resolve(FileUtil.hex(md));
+        return Dirs.CACHE.resolve("images").resolve(FileUtil.hex(md));
+    }
+
+    /** Забывает скачанную картинку: по тому же адресу могла появиться другая. */
+    static void forget(String url) {
+        if (url != null) try {
+            Files.deleteIfExists(place(url));
+        } catch (IOException e) {
+            // останется прежняя
+        }
+    }
+
+    static Path cached(String url) throws IOException {
+        Path f = place(url);
         if (!Files.isRegularFile(f)) Net.download(new Net.File(url, f, null, 0), new Job());
         return f;
     }
@@ -151,14 +164,14 @@ final class Images {
         Path own = Costume.worn(a);
         if (own != null || a != null && a.skinUrl != null && !a.skinUrl.isBlank()) POOL.execute(() -> {
             try {
-                BufferedImage skin = ImageIO.read((own != null ? own : cached(a.skinUrl)).toFile());
-                if (skin == null || skin.getWidth() < 64) return;
-                int k = skin.getWidth() / 64;
+                // Размер картинки проверяется до чтения
+                BufferedImage skin = new BufferedImage(Skin.SIZE, Skin.SIZE, BufferedImage.TYPE_INT_ARGB);
+                skin.setRGB(0, 0, Skin.SIZE, Skin.SIZE, Skin.read(Files.readAllBytes(own != null ? own : cached(a.skinUrl)), false).pixels(), 0, Skin.SIZE);
                 BufferedImage f = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g = f.createGraphics();
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-                g.drawImage(skin, 0, 0, 64, 64, 8 * k, 8 * k, 16 * k, 16 * k, null);
-                g.drawImage(skin, 0, 0, 64, 64, 40 * k, 8 * k, 48 * k, 16 * k, null);
+                g.drawImage(skin, 0, 0, 64, 64, 8, 8, 16, 16, null);
+                g.drawImage(skin, 0, 0, 64, 64, 40, 8, 48, 16, null);
                 g.dispose();
                 SwingUtilities.invokeLater(() -> t.set(f));
             } catch (IOException ignored) {

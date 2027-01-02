@@ -36,6 +36,7 @@ final class SkinServer {
     private final Map<String, Look> looks = new ConcurrentHashMap<>();
     private final ServerSocket socket;
     private final KeyPair keys;
+    private volatile boolean forwards;
 
     private SkinServer() throws IOException {
         socket = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
@@ -52,22 +53,23 @@ final class SkinServer {
     }
 
     /**
-     * Параметры Java, с которыми игра покажет скины. costume это скин игрока из лаунчера или null,
+     * Параметры Java, с которыми игра покажет скины. mine это свой скин игрока или null,
      * first говорит, где сначала искать чужие, и null, если показываем только свой.
      */
-    static synchronized List<String> args(Account who, Costume costume, PlayerSkins.Source first, String mc, String released) throws IOException {
+    static synchronized List<String> args(Account who, Skin.Picture skin, PlayerSkins.Source first, String mc, String released) throws IOException {
         if (started == null) started = new SkinServer();
         boolean old = Skin.old(mc, released);
-        Look own = costume == null ? null : Look.of(old ? Skin.old(costume.pixels(), costume.slim) : Skin.png(costume.pixels()), costume.slim && !old);
-        PlayerSkins.Source mine = who.microsoft() ? PlayerSkins.Source.MOJANG : who.ely() ? PlayerSkins.Source.ELY : first;
+        Look own = skin == null ? null : Look.of(old ? Skin.old(skin.pixels(), skin.slim()) : Skin.png(skin.pixels()), skin.slim() && !old);
+        PlayerSkins.Source mine = who.microsoft() ? PlayerSkins.Source.MOJANG : who.ely() ? PlayerSkins.Source.ELY : who.tlauncher() ? PlayerSkins.Source.TLAUNCHER : first;
         String number = Integer.toString(started.games.size() + 1);
         started.games.put(number, new Game(number, who.uuid, who.name, own, first, mine, old, new ConcurrentHashMap<>()));
         PlayerSkins.forget(who.name);
         // С 1.7.6 (9 апреля 2014) скин берётся из профиля игрока
-        if (released.compareTo("2014-04-09") >= 0) return List.of(Injector.skins(started.url(number), who.uuid, !who.microsoft() && !who.ely()));
+        if (released.compareTo("2014-04-09") >= 0) return List.of(Injector.skins(started.url(number), who.uuid, !who.online()));
         // Раньше игра просила картинку по нику с серверов, которых давно нет. С 1.3.2 (15 августа 2012) их адреса меняет authlib-injector
         if (released.compareTo("2012-08-01") >= 0) return Injector.args(started.url(number), started.meta());
         // А ещё раньше служба становится посредником: на запрос скина отвечает сама, остальное передаёт дальше
+        started.forwards = true;
         return List.of("-Dhttp.proxyHost=127.0.0.1", "-Dhttp.proxyPort=" + started.socket.getLocalPort());
     }
 
@@ -79,7 +81,8 @@ final class SkinServer {
     private Look look(Game g, String nick) throws IOException {
         boolean me = g.name.equalsIgnoreCase(nick);
         if (me && g.own != null) return g.own;
-        PlayerSkins.Found f = g.first == null ? null : PlayerSkins.find(nick, me ? g.mine : g.first);
+        PlayerSkins.Source from = me ? g.mine : g.first;
+        PlayerSkins.Found f = from == null ? null : PlayerSkins.find(nick, from);
         if (f == null) return null;
         Look l = g.old ? Look.of(Skin.old(Skin.read(f.png()).pixels(), f.slim()), false) : Look.of(f.png(), f.slim());
         looks.putIfAbsent(l.hash, l);
@@ -123,9 +126,13 @@ final class SkinServer {
             String body = new String(sent, StandardCharsets.UTF_8);
             URI at = new URI(first[1]);
             if (at.getHost() != null) {
+                // Посредник нужен только играм до августа 2012
+                if (!forwards) return;
                 forward(first[0], at, headers, sent, s.getOutputStream());
                 return;
             }
+            // Сайт в браузере тоже может постучаться на этот порт, назвав его своим адресом. Игра называет настоящий
+            if (!("127.0.0.1:" + socket.getLocalPort()).equals(headers.get("host"))) return;
             String[] path = at.getPath().split("/", 3);
             Game g = path.length > 1 ? games.get(path[1]) : null;
             String rest = path.length > 2 ? path[2] : "";

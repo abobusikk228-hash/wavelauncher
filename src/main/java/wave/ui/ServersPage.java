@@ -254,7 +254,7 @@ final class ServersPage extends Ui.Page {
             Images.loadUrl(s.iconUrl(), 104, icon::set);
             name.setText(s.name());
             about.setText(s.about().isEmpty() ? s.address() : s.about());
-            about.setToolTipText(s.about().isEmpty() ? null : "<html><div style='width:280px'>" + s.about().replace("&", "&amp;").replace("<", "&lt;") + "</div></html>");
+            about.setToolTipText(s.about().isEmpty() ? null : Ui.wrap(s.about(), 50));
             state.setText(t("Играют: {0}", s.online()));
             state.setForeground(s.online() > 0 ? Theme.accent : Theme.muted);
             List<String> t = new ArrayList<>();

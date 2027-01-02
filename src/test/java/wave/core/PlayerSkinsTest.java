@@ -169,6 +169,29 @@ class PlayerSkinsTest {
         }
     }
 
+    @Test
+    void nicknameFromTLauncherKeepsItsSkin() throws Exception {
+        Account both = Account.tlauncher("Both"), nobody = Account.tlauncher("Nobody");
+        assertEquals(List.of("TLauncher", false, Account.offline("Both").uuid), List.of(both.kind(), both.online(), both.uuid));
+        assertEquals(web.url + "/img/green.png", both.skinUrl);
+        assertNull(nobody.skinUrl, "без скина тоже можно войти");
+        Settings.get().playerSkins = false;
+        try {
+            List<String> seen = play(both, both.uuid + ",Both", Account.offline("Ann").uuid + ",Ann");
+            assertEquals(0xFF00FF00, image(get(seen.get(0).split(" ")[2]).body()).getRGB(10, 10), "свой скин нужен, даже когда чужие выключены, и берётся из TLauncher, хотя на Ely.by есть другой");
+            assertEquals("-", seen.get(2).split(" ")[2]);
+        } finally {
+            Settings.get().playerSkins = true;
+        }
+        // Тот же ник просто офлайн и из TLauncher это один игрок с одними мирами
+        Account.put(Account.offline("Both"));
+        Account.put(both);
+        assertEquals(List.of("TLauncher"), Account.all().stream().map(Account::kind).toList());
+        Account.remove(both);
+        web.reply("/tl/Both", "500|ой");
+        assertThrows(IOException.class, () -> Account.tlauncher("Both"));
+    }
+
     /** Запускает «игру» с теми же параметрами, что и настоящую. */
     private static List<String> play(Account who, String... players) throws Exception {
         List<String> cmd = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElse("java")));

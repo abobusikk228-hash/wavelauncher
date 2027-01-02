@@ -130,16 +130,8 @@ public final class Skin {
     public record Picture(int[] pixels, boolean slim) {}
 
     public static Picture read(byte[] png) throws IOException {
-        BufferedImage i;
-        try {
-            i = ImageIO.read(new ByteArrayInputStream(png));
-        } catch (IOException | RuntimeException e) {
-            i = null;
-        }
-        if (i == null) throw new IOException(t("Это не картинка или файл повреждён."));
+        BufferedImage i = open(png, SIZE);
         int w = i.getWidth(), h = i.getHeight();
-        if (w != SIZE || h != SIZE && h != SIZE / 2)
-            throw new IOException(t("Скин должен быть картинкой 64×64 или 64×32 точки, а эта {0}×{1}.", w, h));
         int[] p = new int[SIZE * SIZE];
         i.getRGB(0, 0, w, h, p, 0, w);
         if (h == SIZE / 2) {
@@ -166,26 +158,29 @@ public final class Skin {
         return slim && !p.slim ? new Picture(clean(p.pixels, true), true) : p;
     }
 
-    /** Чужая картинка в размере, который понимает игра: крупные скины уменьшаются. */
-    static byte[] fit(byte[] png) throws IOException {
-        BufferedImage i;
+    /** Картинка скина не шире max точек. Размер узнаём до чтения: маленький файл может оказаться огромной картинкой. */
+    private static BufferedImage open(byte[] png, int max) throws IOException {
         try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(png))) {
             var readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) throw new IOException(t("Это не картинка или файл повреждён."));
             var r = readers.next();
             try {
                 r.setInput(in, true, true);
-                // Размер узнаём до чтения: маленький файл может оказаться огромной картинкой
                 int w = r.getWidth(0), h = r.getHeight(0);
-                if (w < SIZE || w > 1024 || w % SIZE != 0 || h != w && h != w / 2)
+                if (w < SIZE || w > max || w % SIZE != 0 || h != w && h != w / 2)
                     throw new IOException(t("Скин должен быть картинкой 64×64 или 64×32 точки, а эта {0}×{1}.", w, h));
-                i = r.read(0);
-            } catch (RuntimeException e) {
+                return r.read(0);
+            } catch (javax.imageio.IIOException | RuntimeException e) {
                 throw new IOException(t("Это не картинка или файл повреждён."), e);
             } finally {
                 r.dispose();
             }
         }
+    }
+
+    /** Чужая картинка в размере, который понимает игра: крупные скины уменьшаются. */
+    static byte[] fit(byte[] png) throws IOException {
+        BufferedImage i = open(png, 1024);
         int k = i.getWidth() / SIZE, height = i.getHeight() / k;
         int[] p = new int[SIZE * SIZE];
         for (int y = 0; y < height; y++) for (int x = 0; x < SIZE; x++) {

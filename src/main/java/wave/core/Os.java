@@ -2,6 +2,7 @@ package wave.core;
 
 import com.google.gson.*;
 
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
 
@@ -32,6 +33,12 @@ public enum Os {
             case "aarch64", "arm64" -> "arm64";
             default -> a;
         };
+    }
+
+    /** Полный путь к файлу самой Windows: по одному имени он сначала ищется в папке, откуда открыли лаунчер, а туда могли подложить чужой. */
+    static Path system(String file) {
+        String root = System.getenv("SystemRoot");
+        return Path.of(root == null ? "C:\\Windows" : root, "System32", file);
     }
 
     /** Правила Mojang: действует последнее подошедшее, без правил разрешено. */

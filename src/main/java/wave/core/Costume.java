@@ -246,7 +246,7 @@ public final class Costume {
 
     /** Картинка скина, который надет на офлайн-профиль; null, если его нет. */
     public static Path worn(Account a) {
-        if (a == null || a.skin == null || a.microsoft() || a.ely()) return null;
+        if (a == null || a.skin == null || a.online()) return null;
         Path p = DIR.resolve(a.skin + ".png");
         return Files.isRegularFile(p) ? p : null;
     }

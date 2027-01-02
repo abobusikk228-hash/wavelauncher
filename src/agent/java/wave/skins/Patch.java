@@ -10,10 +10,11 @@ import java.util.*;
  * другое имя, а под прежним появляется новый: он зовёт старый и отдаёт ответ классу Hook.
  * Библиотека с этим классом называется authlib, её имена одинаковы во всех версиях и с любым загрузчиком модов.
  */
-final class Patch implements ClassFileTransformer {
+class Patch implements ClassFileTransformer {
     private static final String PROFILE = "(Lcom/mojang/authlib/GameProfile;", PROPERTY = "(Lcom/mojang/authlib/properties/Property;";
     static final String OLD = "wave$";
-    private static final String NOTHING = "";
+    /** Так отмечаем метод, который больше ничего не делает, а если должен что-то вернуть, возвращает null. */
+    static final String NOTHING = "";
     private final boolean skins, guest;
 
     /** guest: игрок без лицензии. Перед входом игра отмечается на сайте Minecraft, ему там откажут, и она прервёт вход сама. */
@@ -34,7 +35,7 @@ final class Patch implements ClassFileTransformer {
     }
 
     /** Чем дополнить метод; null, если его не трогаем, и NOTHING, если он не должен ничего делать. */
-    private String hook(String name, String type) {
+    String hook(String name, String type) {
         // Кого пускать, всё равно решает тот, к кому заходят: сервер с проверкой лицензии по-прежнему откажет, а мир друга пустит
         if (guest && name.equals("joinServer") && type.endsWith(")V")) return NOTHING;
         if (!skins) return null;
@@ -119,7 +120,7 @@ final class Patch implements ClassFileTransformer {
         }
     }
 
-    /** Метод из одного возврата. */
+    /** Метод из одного возврата: ничего или null. */
     private static void nothing(DataOutputStream out, Pool pool, int[] m, String type) throws IOException {
         int locals = 1;
         for (int i = 1; type.charAt(i) != ')'; i++, locals++) {
@@ -132,11 +133,13 @@ final class Patch implements ClassFileTransformer {
         out.writeShort(m[3]);
         out.writeShort(1);
         out.writeShort(pool.text("Code"));
-        out.writeInt(13);
-        out.writeShort(0);
+        boolean empty = type.endsWith(")V");
+        out.writeInt(empty ? 13 : 14);
+        out.writeShort(empty ? 0 : 1);
         out.writeShort(locals);
-        out.writeInt(1);
-        out.write(0xb1);
+        out.writeInt(empty ? 1 : 2);
+        if (!empty) out.write(0x01);
+        out.write(empty ? 0xb1 : 0xb0);
         out.writeShort(0);
         out.writeShort(0);
     }

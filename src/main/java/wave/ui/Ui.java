@@ -59,8 +59,6 @@ final class Ui {
         JLabel l = new JLabel(text);
         l.setFont(font);
         l.setForeground(color);
-        // Чужие названия вида <html>… должны показываться текстом
-        l.putClientProperty("html.disable", true);
         return l;
     }
 
@@ -74,6 +72,21 @@ final class Ui {
 
     static JLabel title(String text) {
         return label(text, Theme.bold(15f), Theme.text);
+    }
+
+    /** Тот же текст строками не длиннее width знаков: подсказки сами его не переносят. */
+    static String wrap(String s, int width) {
+        StringBuilder r = new StringBuilder();
+        int line = 0;
+        for (String w : s.strip().split("\\s+")) {
+            if (line > 0 && line + w.length() >= width) {
+                r.append('\n');
+                line = 0;
+            } else if (line > 0) r.append(' ');
+            r.append(w);
+            line += w.length() + 1;
+        }
+        return r.toString();
     }
 
     /** Абзац с переносом строк; текст можно выделить и скопировать. */
@@ -706,6 +719,11 @@ final class Ui {
     }
 
     static void browse(String url) {
+        // Часть ссылок приходит с сайтов. Система открыла бы и file:, и программу, поэтому годятся только страницы
+        if (!url.startsWith("https://")) {
+            MainWindow.get().toast(t("Ссылка ведёт не на сайт: {0}", url), true);
+            return;
+        }
         POOL.execute(() -> {
             try {
                 Desktop.getDesktop().browse(URI.create(url));
@@ -793,14 +811,32 @@ final class Ui {
         }
         forget(c);
         c.invalidate();
-        d.pack();
+        if (d.isShowing()) place(d);
+        else d.pack();
         d.repaint();
         // Пока окно открывается, менеджер может вернуть ему прежний размер
         Timer late = new Timer(300, e -> {
-            if (d.isShowing() && !d.getSize().equals(d.getPreferredSize())) d.pack();
+            if (d.isShowing()) place(d);
         });
         late.setRepeats(false);
         late.start();
+    }
+
+    /** Размер по содержимому, но не больше экрана и не за его краем. Что не поместилось, прокручивается, если есть чем. */
+    private static void place(JDialog d) {
+        GraphicsConfiguration g = d.getGraphicsConfiguration();
+        Rectangle s = g.getBounds();
+        Insets i = d.getToolkit().getScreenInsets(g);
+        Dimension want = d.getPreferredSize();
+        int room = s.height - i.top - i.bottom;
+        for (Component x : d.getContentPane().getComponents()) if (x instanceof JScrollPane p && want.height > room) {
+            want = new Dimension(want.width + p.getVerticalScrollBar().getPreferredSize().width, room);
+            break;
+        }
+        int x = Math.max(s.x + i.left, Math.min(d.getX(), s.x + s.width - i.right - want.width)), y = Math.max(s.y + i.top, Math.min(d.getY(), s.y + s.height - i.bottom - want.height));
+        if (x != d.getX() || y != d.getY()) d.setBounds(x, y, want.width, want.height);
+        else if (!d.getSize().equals(want)) d.setSize(want);
+        d.validate();
     }
 
     private static void layout(Container c) {

@@ -98,20 +98,33 @@ public final class GameLauncher {
 
         List<Path> cp = new ArrayList<>(libs.classpath);
         cp.add(jar);
-        return command(in, who, target, version, java, agent(who, in.mc, Json.str(version, "releaseTime", "")), cp, natives, gameAssets, logArg);
+        return command(in, who, target, version, java, guarded(agent(who, in.mc, Json.str(version, "releaseTime", "")), libs.classpath, who), cp, natives, gameAssets, logArg);
     }
 
-    /** Подключает к игре вход через Ely.by, скины, свой из лаунчера и других игроков, и вход в мир друга без лицензии. */
+    /** Закрывает дыру Log4Shell там, где она есть: наше дополнение отключает в журнале игры загрузку программ с чужих серверов. */
+    static List<String> guarded(List<String> agent, List<Path> classpath, Account who) throws IOException {
+        boolean weak = classpath.stream().map(p -> p.getFileName().toString()).filter(n -> n.startsWith("log4j-core-"))
+                .anyMatch(n -> VersionOrder.compare(n.substring(11, n.length() - 4), "2.17") < 0);
+        if (!weak) return agent;
+        List<String> r = new ArrayList<>(agent);
+        r.add("-Dlog4j2.formatMsgNoLookups=true");
+        if (r.stream().noneMatch(a -> a.contains("wave-skins.jar="))) r.add(Injector.skins(null, who.uuid, false));
+        return r;
+    }
+
+    /** Подключает к игре вход через Ely.by и другие серверы, скины, свой из лаунчера и других игроков, и вход в мир друга без лицензии. */
     static List<String> agent(Account who, String mc, String released) throws IOException {
         List<String> r = new ArrayList<>();
         if (who.ely()) r.addAll(ElyBy.agent());
-        boolean online = who.ely() || who.microsoft();
+        if (who.yggdrasil()) r.addAll(Yggdrasil.agent(who));
+        boolean online = who.online();
         // До 1.7.6 службу можно поменять только целиком, а с ней пропал бы и вход
         if (online && released.compareTo("2014-04-09") < 0) return r;
         Settings s = Settings.get();
         try {
-            Costume own = !online && Costume.worn(who) != null ? Costume.load(who.skin) : null;
-            if (own != null || s.playerSkins) r.addAll(SkinServer.args(who, own, s.playerSkins ? PlayerSkins.Source.of(s.skinsFirst) : null, mc, released));
+            Costume worn = Costume.worn(who) != null ? Costume.load(who.skin) : null;
+            Skin.Picture own = worn != null ? new Skin.Picture(worn.pixels(), worn.slim) : who.yggdrasil() ? Yggdrasil.skin(who) : null;
+            if (own != null || s.playerSkins || who.tlauncher()) r.addAll(SkinServer.args(who, own, s.playerSkins ? PlayerSkins.Source.of(s.skinsFirst) : null, mc, released));
             else if (!online && released.compareTo("2014-04-09") >= 0) r.add(Injector.skins(null, who.uuid, true));
         } catch (IOException e) {
             // Играть можно и с обычными скинами
@@ -144,7 +157,7 @@ public final class GameLauncher {
         v.put("auth_player_name", who.name);
         v.put("auth_uuid", who.uuid);
         v.put("auth_access_token", token);
-        boolean online = who.microsoft() || who.ely();
+        boolean online = who.online();
         v.put("auth_session", online ? "token:" + token + ":" + who.uuid : "-");
         v.put("auth_xuid", who.xuid == null ? "" : who.xuid);
         v.put("clientid", who.clientId == null ? "" : who.clientId);

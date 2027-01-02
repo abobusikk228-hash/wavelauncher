@@ -21,7 +21,7 @@ Get the latest version from the [Releases page](https://github.com/abobusikk228-
 
 When a new version comes out, the launcher offers to update itself, see [Updates](#updates).
 
-Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `Get-FileHash Wavelauncher.exe` in PowerShell and compare the result.
+Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `Get-FileHash Wavelauncher.exe` in PowerShell and compare the result. `gh attestation verify Wavelauncher.exe --repo abobusikk228-hash/wavelauncher` shows that the file was built on GitHub from this code.
 
 ## Features
 
@@ -147,8 +147,16 @@ Versions before 1.6.0 cannot update themselves and have to be downloaded once by
 ## Accounts
 
 - **Microsoft**: signing in needs an application ID approved by Mojang, see [README.ru.md](README.ru.md#вход).
+- **TLauncher**: type your nickname, and the launcher finds your skin there. The password is not needed: in the game such an account only gives you the nickname and the skin.
+- **Legacy Launcher**: pick the way you log in there, which is Ely.by, Microsoft or just a nickname.
 - **Ely.by**: the password is sent only to Ely.by and is never stored.
+- **LittleSkin**: for accounts from HMCL, PCL and similar launchers.
+- **Another login server**: any server that works with [authlib-injector](https://github.com/yushijinhun/authlib-injector). Type its address or just the address of the website.
 - **Offline**: a nickname for single player and for servers that do not check accounts.
+
+![Where is your account from?](docs/accounts.jpg)
+
+On Windows the login keys are encrypted by Windows itself, so a stolen file is useless on another computer. How the launcher is protected and where to report a hole: [SECURITY.md](SECURITY.md).
 
 ## What changes on your computer, and how to uninstall
 

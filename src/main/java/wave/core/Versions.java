@@ -30,6 +30,13 @@ public final class Versions {
 
     private Versions() {}
 
+    private static final java.util.regex.Pattern PLAIN = java.util.regex.Pattern.compile("[0-9A-Za-z][0-9A-Za-z._+ -]{0,63}");
+
+    /** Похоже ли это на номер версии. Чужим данным тут верить нельзя: из номера получается путь к файлу. */
+    static boolean plain(String version) {
+        return PLAIN.matcher(version).matches() && !version.contains("..");
+    }
+
     public static List<Version> all() throws IOException {
         List<Version> have = loaded;
         if (have != null) return have;

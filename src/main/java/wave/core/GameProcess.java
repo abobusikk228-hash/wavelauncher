@@ -63,9 +63,10 @@ public final class GameProcess {
 
     /**
      * До 1.13 это «Started on 54321», потом «Started serving on 54321», с 26.4 «Published LAN server on port 54321».
-     * Слова разрешены с запасом: порт из них всё равно ещё проверяется.
+     * Слова разрешены с запасом: порт из них всё равно ещё проверяется. А вот начало строки строгое: время, поток с уровнем
+     * и название того, кто пишет. Иначе за него сошёл бы ник из команды /say: «[Kotleta] Started serving on 25565».
      */
-    private static final Pattern HEAD = Pattern.compile("^(?:\\[[^\\[\\]]*][ :/]*)+"), OPENED = Pattern.compile("(?:Started|Published|Opened|Serving)\\b[^<\\[]*?\\b(\\d{4,5})"),
+    private static final Pattern HEAD = Pattern.compile("^\\[[\\w:. ]+] \\[[^\\[\\]]+/[A-Z]+](?: \\[[\\w.$/]*[./][\\w.$/]*])*:? "), OPENED = Pattern.compile("(?:Started|Published|Opened|Serving)\\b[^<\\[]*?\\b(\\d{4,5})"),
             CLOSED = Pattern.compile("Stopping (?:singleplayer )?server(?: as .*)?|Unpublishing .*");
 
     /** Порт из строки журнала: -1, если мир закрыли, и 0, если она о другом. */

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -52,6 +53,25 @@ func TestUpdateIsChecked(t *testing.T) {
 		if readUpdate(dir) != nil {
 			t.Errorf("%s: такое обновление открывать нельзя", name)
 		}
+	}
+}
+
+func TestUnpackRestoresTheLauncher(t *testing.T) {
+	dir := t.TempDir()
+	path, err := unpack(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := append([]byte(nil), jar...)
+	bad[len(bad)/2] ^= 1
+	if err := os.WriteFile(path, bad, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := unpack(dir, nil); err != nil || again != path {
+		t.Fatal(again, err)
+	}
+	if got, _ := os.ReadFile(path); !bytes.Equal(got, jar) {
+		t.Error("подменённый файл остался")
 	}
 }
 

@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Сеть: запросы, кэш описаний и параллельная загрузка файлов с проверкой SHA-1. */
 public final class Net {
     private static final int CONNECT_MS = 15_000, READ_MS = 30_000, THREADS = 12;
+    /** Столько текста не присылает ни одна служба: самый большой список, все версии Forge, в сто раз меньше. */
+    private static final int TEXT = 64 << 20;
 
     private Net() {}
 
@@ -73,6 +75,9 @@ public final class Net {
                 if (at.startsWith("https:") && !next.startsWith("https:"))
                     throw new IOException(t("Сервер {0} перенаправил на незащищённый адрес", host(at)));
                 c.disconnect();
+                // Пароль и ключ входа предназначены одному серверу: куда бы он ни отправил, дальше они не идут
+                if ((body != null || headers.containsKey("Authorization")) && !host(next).equalsIgnoreCase(host(at)))
+                    throw new IOException(t("Сервер {0} просит отправить данные другому серверу: {1}", host(at), host(next)));
                 at = next;
                 continue;
             }
@@ -90,10 +95,16 @@ public final class Net {
         throw new IOException(t("Слишком много перенаправлений: {0}", host(url)));
     }
 
+    private static String words(InputStream in, String url) throws IOException {
+        byte[] b = in.readNBytes(TEXT + 1);
+        if (b.length > TEXT) throw new IOException(t("{0} ответил не так, как ожидалось.", host(url)));
+        return new String(b, StandardCharsets.UTF_8);
+    }
+
     /** Отправляет байты методом POST и возвращает ответ. */
     static String send(String url, byte[] body, Map<String, String> headers) throws IOException {
         try (InputStream in = open(url, "POST", body, headers).getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return words(in, url);
         }
     }
 
@@ -106,10 +117,20 @@ public final class Net {
         }
     }
 
+    /** Страница и один её заголовок; null, если такого нет. */
+    record Page(String text, String header) {}
+
+    static Page page(String url, String header) throws IOException {
+        HttpURLConnection c = open(url, "GET", null, Map.of("Accept", "application/json"));
+        try (InputStream in = c.getInputStream()) {
+            return new Page(new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8), c.getHeaderField(header));
+        }
+    }
+
     public static String request(String url, String method, String body, Map<String, String> headers) throws IOException {
         HttpURLConnection c = open(url, method, body == null ? null : body.getBytes(StandardCharsets.UTF_8), headers);
         try (InputStream in = c.getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return words(in, url);
         }
     }
 

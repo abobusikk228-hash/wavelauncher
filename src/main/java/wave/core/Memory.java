@@ -36,7 +36,7 @@ public final class Memory {
         if (buildAsked) return build;
         buildAsked = true;
         try {
-            Process p = new ProcessBuilder("cmd", "/c", "ver").redirectErrorStream(true).start();
+            Process p = new ProcessBuilder(Os.system("cmd.exe").toString(), "/c", "ver").redirectErrorStream(true).start();
             p.getOutputStream().close();
             if (p.waitFor(5, TimeUnit.SECONDS)) {
                 Matcher m = Pattern.compile("\\d+\\.\\d+\\.(\\d+)").matcher(new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.US_ASCII));

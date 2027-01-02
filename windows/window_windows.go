@@ -43,6 +43,14 @@ var (
 	toCodePage       = kernel32.NewProc("WideCharToMultiByte")
 )
 
+// Браузер кладёт все загрузки в одну папку, и туда могла попасть чужая библиотека с именем системной.
+// Windows сначала ищет библиотеки рядом с программой, поэтому велим ей брать их только из своей папки.
+func init() {
+	if f := kernel32.NewProc("SetDefaultDllDirectories"); f.Find() == nil {
+		f.Call(0x800) // LOAD_LIBRARY_SEARCH_SYSTEM32
+	}
+}
+
 const (
 	wmDestroy  = 0x0002
 	wmClose    = 0x0010

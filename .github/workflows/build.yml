@@ -78,6 +78,12 @@ jobs:
       - name: Update
         shell: pwsh
         run: ./.github/update.ps1 app/Wavelauncher.exe app/Wavelauncher.jar
+      - name: Foreign libraries nearby
+        shell: pwsh
+        run: ./.github/dll.ps1 app/Wavelauncher.exe
+      - name: Login keys
+        shell: pwsh
+        run: ./.github/keys.ps1 app/Wavelauncher.jar
       - name: Skins add-on
         shell: pwsh
         run: ./.github/skins.ps1 app/Wavelauncher.jar

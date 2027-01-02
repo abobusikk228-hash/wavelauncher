@@ -127,9 +127,17 @@ public final class FileUtil {
         return p;
     }
 
+    /** Больше этого распакованный архив бывает, только если он и сам большой: мегабайт, из которого выходят сотни гигабайт, сделан, чтобы забить диск. */
+    static final long ROOM = 2L << 30;
+
     /** Распаковывает файлы архива, чьё имя начинается с prefix (сам prefix отрезается). */
     public static void unzip(Path zip, String prefix, Path to, Predicate<String> accept) throws IOException {
+        unzip(zip, prefix, to, accept, Math.max(ROOM, Files.size(zip) * 50));
+    }
+
+    static void unzip(Path zip, String prefix, Path to, Predicate<String> accept, long room) throws IOException {
         try (ZipFile z = new ZipFile(zip.toFile())) {
+            byte[] buf = new byte[1 << 16];
             var it = z.entries();
             while (it.hasMoreElements()) {
                 ZipEntry e = it.nextElement();
@@ -138,8 +146,12 @@ public final class FileUtil {
                 if (name.isEmpty() || !accept.test(name)) continue;
                 Path out = inside(to, name);
                 Files.createDirectories(out.getParent());
-                try (InputStream in = z.getInputStream(e)) {
-                    Files.copy(in, out, StandardCopyOption.REPLACE_EXISTING);
+                // Размеру, который назван в архиве, не верим: считаем то, что вышло на самом деле
+                try (InputStream in = z.getInputStream(e); OutputStream file = Files.newOutputStream(out)) {
+                    for (int n; (n = in.read(buf)) > 0; ) {
+                        if ((room -= n) < 0) throw new IOException(t("Архив {0} распаковывается в слишком много места. Похоже, его сделали, чтобы забить диск.", zip.getFileName()));
+                        file.write(buf, 0, n);
+                    }
                 }
             }
         }

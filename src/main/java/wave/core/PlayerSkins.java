@@ -43,8 +43,8 @@ public final class PlayerSkins {
         }
     }
 
-    /** Картинка уже в том размере, который понимает игра. */
-    public record Found(Source from, byte[] png, boolean slim) {
+    /** Картинка уже в том размере, который понимает игра. url: где она лежит. */
+    public record Found(Source from, byte[] png, boolean slim, String url) {
         /** Точки картинки, чтобы нарисовать человечка. */
         public int[] picture() throws IOException {
             return Skin.read(png).pixels();
@@ -156,7 +156,7 @@ public final class PlayerSkins {
         if (url == null) throw odd(from.title);
         byte[] png = bytes(url, 2 << 20);
         try {
-            return png == null ? null : new Found(from, Skin.fit(png), "slim".equals(Json.str(Json.obj(skin, "metadata"), "model")));
+            return png == null ? null : new Found(from, Skin.fit(png), "slim".equals(Json.str(Json.obj(skin, "metadata"), "model")), url);
         } catch (IOException e) {
             // Картинка есть, но игра её не поймёт: всё равно что нет
             return null;

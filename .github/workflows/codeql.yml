@@ -1,0 +1,56 @@
+name: CodeQL
+
+# GitHub сам ищет в коде известные виды дыр: при каждой правке и раз в неделю, когда появляются новые правила
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            mode: none
+          - language: go
+            mode: manual
+          - language: actions
+            mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.language == 'go'
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.mode }}
+          queries: security-extended
+      # Лаунчер внутри программы для её разбора не нужен, хватает пустого файла
+      - if: matrix.language == 'go'
+        working-directory: windows
+        run: touch Wavelauncher.jar && GOOS=windows go build -o /dev/null .
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          output: found
+      - name: What was found
+        run: |
+          jq -r '.runs[] | .results[] | "\(.ruleId)  \(.locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)")  \(.message.text | split("\n")[0])"' found/*.sarif | sort

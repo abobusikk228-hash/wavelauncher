@@ -99,6 +99,7 @@ public final class Theme {
         System.setProperty("flatlaf.uiScale.enabled", "false");
         FlatLaf.setGlobalExtraDefaults(d);
         UIManager.put("defaultFont", body(13.5f));
+        Plain.install();
         if (dark) FlatDarkLaf.setup();
         else FlatLightLaf.setup();
     }

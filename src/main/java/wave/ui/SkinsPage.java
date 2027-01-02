@@ -31,6 +31,8 @@ final class SkinsPage extends Ui.Page {
         String about = who == null ? t("Собери человечка из готовых вещей или нарисуй сам. Надеть его можно будет, когда появится профиль.")
                 : who.microsoft() ? t("Скин уходит в твою учётную запись Minecraft, и его видят все игроки.")
                 : who.ely() ? t("Скины Ely.by хранятся на их сайте: лаунчер сохранит картинку и откроет страницу загрузки.")
+                : who.yggdrasil() ? t("Скин этого профиля хранится на сайте {0}: лаунчер сохранит картинку, а загрузить её надо там.", who.server)
+                : who.tlauncher() ? t("Сейчас виден скин из TLauncher. Если надеть другой здесь, его увидишь ты, а друзья останутся при прежнем.")
                 : t("Скин офлайн-профиля «{0}» видишь ты: и в одиночной игре, и на серверах. Чтобы его видели другие, положи его туда, где его ищут их лаунчеры.", who.name);
         list.add(Ui.text(about, Theme.muted), "wmin 0, wmax 640, gapbottom 16");
         JPanel bar = new JPanel(new Ui.Flow(8));
@@ -77,7 +79,7 @@ final class SkinsPage extends Ui.Page {
     }
 
     private JComponent card(Costume c, Account who) {
-        boolean on = who != null && !who.ely() && c.id.equals(who.skin);
+        boolean on = who != null && (who.microsoft() || !who.online()) && c.id.equals(who.skin);
         Ui.Card p = new Ui.Card("insets 6 10 10 10, wrap, gap 0", "[grow,fill]", "[]") {
             @Override protected void paintChildren(Graphics g) {
                 super.paintChildren(g);
@@ -189,6 +191,11 @@ final class SkinsPage extends Ui.Page {
         if (who.ely()) {
             if (!Ui.ask(win.frame, t("Скин для Ely.by"), t("Сначала сохрани картинку на компьютер. Потом откроется ely.by: загрузи там этот файл и поставь его себе. В игре скин появится после перезапуска."), t("Сохранить и открыть сайт"), true)) return;
             if (export(win.frame, c) != null) Ui.browse(ElyBy.UPLOAD);
+            return;
+        }
+        if (who.yggdrasil()) {
+            java.nio.file.Path saved = export(win.frame, c);
+            if (saved != null) win.toast(t("Картинка сохранена. Загрузи её на сайте {0}", who.server), false);
             return;
         }
         if (who.microsoft()) {

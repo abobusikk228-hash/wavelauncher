@@ -14,13 +14,14 @@ Wavelauncher has no servers of its own. It collects no statistics, sends no tele
 | e4mc (`e4mc.link`) | only if you invite a friend **to your world** or open such an invitation | everything your and your friend's games say to each other while you play goes through the e4mc relay; your IP address |
 | Microsoft, Xbox Live, `minecraftservices.com` | only if you sign in with Microsoft | the sign-in data; the skin image, if you put on a skin |
 | VirusTotal (`virustotal.com`) | only when you press **What other antiviruses say**: the page opens in your browser | the SHA-1 checksum of the file, without the file itself |
-| Ely.by | only if you sign in with Ely.by | login and password once at sign-in, then the sign-in key |
+| Ely.by, LittleSkin or another login server you choose | only if you sign in there | login and password once at sign-in, then the sign-in key |
+| TLauncher (`tlauncher.org`) | when you add a nickname from TLauncher, and while you play with it | the nickname |
 | Ely.by, LittleSkin (`littleskin.cn`, China) | only when you open the catalog of ready skins; LittleSkin only after you choose it there | the search words, the topic and the page number |
 | Ely.by, TLauncher (`tlauncher.org`), Mojang | while you play, to find the skins of players for whom the server sent none (can be turned off in the settings), when you press **Who sees my skin** and when you look for a skin by nickname | the nicknames of these players, including yours |
 
 As with any connection, these services see your IP address. Requests from the launcher carry the name and version `Wavelauncher/<version>`. The services process data under their own privacy policies.
 
-**On your computer.** Accounts are stored in `accounts.json` in the data folder: nickname, profile ID and sign-in key, without the password. Do not share this file. To remove an account, delete it in the launcher.
+**On your computer.** Accounts are stored in `accounts.json` in the data folder: nickname, profile ID and sign-in key, without the password. On Windows the key is encrypted by the system. Do not share this file. To remove an account, delete it in the launcher.
 
 **Virus check.** The launcher checks files on your computer and sends them nowhere. On Windows it also asks Microsoft Defender to scan them, which works by your Windows settings. The data folder keeps the checksums of the files you trust and a list of files that were already checked.
 
@@ -46,13 +47,14 @@ The launcher transfers nothing to other networked systems apart from the request
 | e4mc (`e4mc.link`) | только если ты зовёшь друга **в свой мир** или открываешь такое приглашение | через узел e4mc идёт всё, что ваши игры говорят друг другу, пока вы играете; твой IP-адрес |
 | Microsoft, Xbox Live, `minecraftservices.com` | только при входе через Microsoft | данные входа; картинка скина, если ты его надеваешь |
 | VirusTotal (`virustotal.com`) | только по кнопке «Что скажут другие антивирусы»: страница открывается в твоём браузере | контрольная сумма SHA-1 файла, без самого файла |
-| Ely.by | только при входе через Ely.by | логин и пароль один раз при входе, потом ключ входа |
+| Ely.by, LittleSkin или другой сервер входа, который ты выберешь | только при входе туда | логин и пароль один раз при входе, потом ключ входа |
+| TLauncher (`tlauncher.org`) | когда добавляешь ник из TLauncher и пока играешь с ним | ник |
 | Ely.by, LittleSkin (`littleskin.cn`, Китай) | только когда открыт каталог готовых скинов, а LittleSkin только после того, как ты выберешь его там | слова поиска, тема и номер страницы |
 | Ely.by, TLauncher (`tlauncher.org`), Mojang | во время игры, чтобы найти скины игроков, о которых сервер ничего не сообщил (выключается в настройках), по кнопке «Кто видит мой скин» и при поиске скина по нику | ники этих игроков, в том числе твой |
 
 Как и при любом соединении, эти службы видят твой IP-адрес. В запросах лаунчер называет себя `Wavelauncher/<версия>`. Данные службы обрабатывают по своим правилам.
 
-**На твоём компьютере.** Аккаунты лежат в файле `accounts.json` в папке данных: ник, номер профиля и ключ входа, без пароля. Никому не отправляй этот файл. Чтобы убрать аккаунт, удали его в лаунчере.
+**На твоём компьютере.** Аккаунты лежат в файле `accounts.json` в папке данных: ник, номер профиля и ключ входа, без пароля. На Windows ключ зашифрован системой. Никому не отправляй этот файл. Чтобы убрать аккаунт, удали его в лаунчере.
 
 **Проверка на вирусы.** Лаунчер проверяет файлы на твоём компьютере и никуда их не отправляет. В Windows он просит проверить их ещё и Microsoft Defender, а тот работает по настройкам твоей Windows. В папке данных остаются контрольные суммы файлов, которым ты доверяешь, и список уже проверенных.
 

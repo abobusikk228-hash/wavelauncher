@@ -273,6 +273,8 @@ public final class Modrinth {
 
     // ---------- Готовые сборки ----------
 
+    /** Описание самой большой сборки занимает пару мегабайт. */
+    private static final int INDEX = 32 << 20;
     private static final Set<String> PACK_HOSTS = Set.of("cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com");
 
     public static Page searchPacks(String query, int offset) throws IOException {
@@ -367,12 +369,17 @@ public final class Modrinth {
             var e = z.getEntry("modrinth.index.json");
             if (e == null) throw new IOException(t("Это не сборка .mrpack: внутри нет modrinth.index.json"));
             try (var in = z.getInputStream(e)) {
-                index = Json.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                byte[] text = in.readNBytes(INDEX + 1);
+                if (text.length > INDEX) throw new IOException(t("Файл сборки повреждён"));
+                index = Json.parse(new String(text, StandardCharsets.UTF_8)).getAsJsonObject();
             }
         } catch (java.util.zip.ZipException e) {
             throw new IOException(t("Файл сборки повреждён"), e);
         }
         JsonObject deps = Json.obj(index, "dependencies");
+        // Номера версий станут частью путей и адресов
+        for (String k : deps == null ? Set.<String>of() : deps.keySet())
+            if (!Versions.plain(Json.str(deps, k, ""))) throw new IOException(t("Файл сборки повреждён"));
         String mc = Json.str(deps, "minecraft");
         if (mc == null) throw new IOException(t("В сборке не указана версия Minecraft"));
         Loader loader = Loader.VANILLA;

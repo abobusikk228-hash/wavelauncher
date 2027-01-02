@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 public final class Updater {
     private static final String API = System.getProperty("wave.updates",
             App.REPOSITORY.isEmpty() ? "" : "https://api.github.com/repos/" + App.REPOSITORY + "/releases/latest");
+    private static final String FILES = System.getProperty("wave.updates") == null ? "https://github.com/" + App.REPOSITORY + "/releases/download/" : "http://127.0.0.1:";
     private static final String JAR = "Wavelauncher.jar";
     private static final Path DIR = Dirs.ROOT.resolve("launcher");
     /** Программа, которая открыла лаунчер; null, если это сделала сама Java. */
@@ -80,10 +81,16 @@ public final class Updater {
             JsonObject a = e.getAsJsonObject();
             String digest = Json.str(a, "digest", "");
             // Файлы появляются у выпуска через несколько минут после публикации
-            if (JAR.equals(Json.str(a, "name")) && "uploaded".equals(Json.str(a, "state")) && digest.startsWith("sha256:"))
-                return new Release(tag.substring(1), Json.str(r, "html_url"), Json.str(a, "browser_download_url"), digest.substring(7), Json.num(a, "size", 0));
+            String url = Json.str(a, "browser_download_url", "");
+            if (JAR.equals(Json.str(a, "name")) && "uploaded".equals(Json.str(a, "state")) && trusted(url, digest))
+                return new Release(tag.substring(1), Json.str(r, "html_url"), url, digest.substring(7), Json.num(a, "size", 0));
         }
         return null;
+    }
+
+    /** Обновление берём только из своих выпусков, что бы ни пришло в ответе. */
+    static boolean trusted(String url, String digest) {
+        return url.startsWith(FILES) && digest.matches("sha256:[0-9a-fA-F]{64}");
     }
 
     /** Скачивает выпуск и проверяет его. Откроется он при следующем запуске лаунчера. */

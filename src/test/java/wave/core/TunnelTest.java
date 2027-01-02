@@ -204,5 +204,12 @@ class TunnelTest {
         assertEquals(0, GameProcess.lan("[12:00:00] [Render thread/INFO]: [System] [CHAT] <bob> [x] Started serving on 22"));
         assertEquals(0, GameProcess.lan("[12:00:00] [Server thread/INFO]: <bob> Started serving on 22"));
         assertEquals(0, GameProcess.lan("[12:00:00] [Server thread/INFO]: [Not Secure] <bob> Started serving on 22"));
+        // А командой /say гость мог бы показать на чужой сервер рядом или закрыть друзьям дверь
+        for (String who : List.of("[Kotleta]", "[KOTLETA]", "[Not Secure] [Kotleta]", "[Server]", "[@]")) for (String end : List.of("", ":")) {
+            assertEquals(0, GameProcess.lan("[12:00:00] [Server thread/INFO]" + end + " " + who + " Started serving on 25565"), who);
+            assertEquals(0, GameProcess.lan("[12:00:00] [Server thread/INFO]" + end + " " + who + " Stopping server"), who);
+        }
+        // Так пишет Forge
+        assertEquals(51234, GameProcess.lan("[02Jan2027 12:00:00.123] [Render thread/INFO] [net.minecraft.client.server.IntegratedServer/]: Started serving on 51234"));
     }
 }
