@@ -357,6 +357,7 @@ public final class ModFixer {
 
     /** Номер мода без приписок: из mc1.21.1-0.6.0-fabric получается 0.6.0. */
     String guess(String number) {
+        if (number.length() > 200) return number;
         String s = number.replaceAll("(?i)[+_-]?(mc|minecraft)[-_]?\\d+(\\.(\\d+|x))*", " ").replaceAll("(?i)(neo)?forge|fabric|quilt", " ")
                 .replaceAll("(?<![\\d.])" + java.util.regex.Pattern.quote(in.mc) + "(?![\\d.])", " ").replaceAll("^[\\s+_-]*v?|[\\s+_-]+$", "").replaceFirst("\\s.*", "");
         s = s.replaceFirst("[+_-]+$", "");

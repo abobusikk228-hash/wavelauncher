@@ -8,13 +8,21 @@ import java.util.regex.*;
 public final class Diagnosis {
     private Diagnosis() {}
 
-    public static String explain(String log) {
+    private static final Pattern LONG = Pattern.compile("(?m)^(.{2000}).+$");
+
+    /** Без хвостов у очень длинных строк. В журнал попадает и чат, а разбирать нарочно запутанную строку можно часами. */
+    static String cut(String log) {
+        return LONG.matcher(log).replaceAll("$1");
+    }
+
+    public static String explain(String text) {
         Matcher m;
+        String log = cut(text);
         if (log.contains("java.lang.OutOfMemoryError") || log.contains("Could not reserve enough space"))
             return log.contains("Could not reserve enough space")
                     ? t("Системе не хватило свободной памяти. Закрой лишние программы или уменьши память в настройках сборки.")
                     : t("Игре не хватило памяти. Добавь её в настройках сборки.");
-        m = Pattern.compile("(?:Mod|мод) '([^']+)' \\(([^)]+)\\) [^\\n]*?(?:requires|требует)[^\\n]*?(?:of|мода|mod) '?([\\w-]+)'?[^\\n]*?(?:which is missing|missing|отсутству)", Pattern.CASE_INSENSITIVE).matcher(log);
+        m = Pattern.compile("(?m)^(?>[^\\n]*?(?:Mod|мод) ')([^'\\n]+)' \\(([^)\\n]+)\\) (?>[^\\n]*?(?:requires|требует))(?>[^\\n]*?(?:of|мода|mod) (?:mod )?'?([\\w-]+)'?)[^\\n]*?(?:which is missing|missing|отсутству)", Pattern.CASE_INSENSITIVE).matcher(log);
         if (m.find()) return t("Моду «{0}» не хватает мода {1}. Найди его на вкладке «Моды» и установи.", m.group(1), m.group(3));
         if (log.contains("Incompatible mods found") || log.contains("Some of your mods are incompatible") || log.contains("ModResolutionException"))
             return t("Моды не подходят друг к другу или к этой версии игры. В журнале ниже написано, какие именно: обнови их или выключи.");

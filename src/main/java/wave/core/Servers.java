@@ -120,7 +120,7 @@ public final class Servers {
 
     /** Адрес без пробелов и лишнего; пустая строка, если это не адрес. */
     public static String clean(String address) {
-        String s = address == null ? "" : address.replaceAll("[\\s\\p{Cf}]", "").replaceFirst("(?i)^(https?|minecraft)://", "").replaceFirst("/+$", "");
+        String s = address == null || address.length() > 1000 ? "" : address.replaceAll("[\\s\\p{Cf}]", "").replaceFirst("(?i)^(https?|minecraft)://", "").replaceFirst("/+$", "");
         return s.length() <= 255 && s.matches("[\\p{L}\\p{N}\\[:][\\p{L}\\p{N}._:\\[\\]-]*") && s.matches(".*[\\p{L}\\p{N}].*") ? s : "";
     }
 

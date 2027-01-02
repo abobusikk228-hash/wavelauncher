@@ -127,4 +127,44 @@ class SafetyTest {
             assertFalse(Updater.trusted(url, "sha256:" + "a".repeat(64)), url);
         for (String d : new String[]{"sha256:", "sha1:" + "a".repeat(40), "a".repeat(64), "sha256:" + "z".repeat(64)}) assertFalse(Updater.trusted("https://github.com/" + App.REPOSITORY + "/releases/download/v1/Wavelauncher.jar", d), d);
     }
+
+    /** Строку в журнал пишет и чужой сервер, а описание мода его автор. Раньше такие строки подвешивали лаунчер на часы. */
+    @Test void trickyTextIsReadQuickly() throws Exception {
+        int n = 200_000;
+        Instance in = Instance.create("Tricky", "1.20.1", Loader.FORGE, "47.4.32", "grass");
+        Files.createDirectories(Content.Kind.MODS.dir(in));
+        Files.move(mod("[[mods]]\nmodId=\"good\"\nversion=\"1\"\n"), Content.Kind.MODS.dir(in).resolve("good.jar"));
+        List<String> lines = new ArrayList<>();
+        for (String[] l : new String[][]{{"", "Mod '&' (() "}, {"Mod 'a' (b) ", "requires of x "}, {"Error", "-"}, {"", "Error"}, {"", "Error-"}, {"NoSuchMethodError: '", "$"}, {"NoSuchMethodError: '", "a."},
+                {"", "MissingModsException: Mod ! ("}, {"", "Caught exception from ("}, {"\tat ", "a."}}) {
+            lines.add(l[0] + l[1].repeat(n / l[1].length()));
+            // И много строк покороче
+            lines.addAll(Collections.nCopies(200, l[0] + l[1].repeat(1900 / l[1].length())));
+        }
+        String log = String.join("\n", lines);
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(20), () -> {
+            Diagnosis.explain(log);
+            ModCrash.read(in, log, log);
+            assertEquals(0, GameProcess.lan("[1] [Z/A] [" + ".".repeat(n)));
+            assertEquals("", Servers.clean("x" + "/".repeat(n) + "x"));
+            for (String start : new String[]{"[" + "\t".repeat(n), "[a" + " ".repeat(n), "a=\"" + "x".repeat(n), "a=\"" + "\\\"".repeat(n), "a=\"" + "x".repeat(n) + "\""})
+                assertEquals("good", ModInfo.read(mod(start + "\n[[mods]]\nmodId=\"good\"\nversion=\"1\"\n"), Loader.FORGE, "1.20.1").id(), start.substring(0, 5));
+        });
+    }
+
+    private Path mod(String toml) throws IOException {
+        Path p = Files.createTempFile(tmp, "m", ".jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(p))) {
+            z.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            z.write(toml.getBytes(StandardCharsets.UTF_8));
+        }
+        return p;
+    }
+
+    /** Ответы на обычные строки от этого не поменялись. */
+    @Test void plainTextIsStillUnderstood() {
+        assertTrue(Diagnosis.explain("x\n - Mod 'Sodium Extra' (sodium-extra) 0.5 requires any version of mod 'sodium', which is missing!\n").contains("sodium"));
+        assertEquals(54321, GameProcess.lan("[12:00:00] [Render thread/INFO] [net.minecraft.client.Minecraft/]: Started serving on 54321"));
+        assertEquals("play.example.net:25566", Servers.clean(" https://play.example.net:25566// "));
+    }
 }

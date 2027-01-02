@@ -20,18 +20,21 @@ public final class ModCrash {
     private static final Pattern FRAME = Pattern.compile("\\n[^\\n]*?\\bat (?:TRANSFORMER/([\\w-]+)@[^/\\s]*/|[^\\s(]*/)?([\\w.$]+)\\.([\\w$<>]+)\\(");
     private static final Pattern MIXED = Pattern.compile("^(?:handler|redirect|modify\\w*|wrap\\w*|localvar|constant|args?|md\\w*)\\$\\w+\\$([a-z][\\w-]*)\\$");
     private static final Pattern NO_CLASS = Pattern.compile("NoClassDefFoundError: (?!Could not init)L?([\\w/.$]+)"),
-            NO_METHOD = Pattern.compile("NoSuchMethodError: (?:'[^'\\n]*?([\\w.$]+)\\.([\\w$<>]+)\\(|(?:[^\\s(]*/)?([\\w.$]+)\\.([\\w$<>]+)\\()"),
+            NO_METHOD = Pattern.compile("NoSuchMethodError: (?:'[^'\\n]*?(?<![\\w.$])([\\w.$]+)\\.([\\w$<>]+)\\(|(?:[^\\s(]*/)?([\\w.$]+)\\.([\\w$<>]+)\\()"),
             NO_FIELD = Pattern.compile("NoSuchFieldError: Class ([\\w.$]+) does not have member field '\\S+ ([\\w$]+)'");
-    /** Места, где загрузчик сам называет виноватого, от самых верных к менее верным. */
+    /**
+     * Места, где загрузчик сам называет виноватого, от самых верных к менее верным. Начало строки и первое подходящее
+     * слово ищутся один раз, без возвратов: строку мог написать и недруг, чтобы лаунчер над ней завис.
+     */
     private static final Pattern[] BLAME = {
             Pattern.compile("Mixin apply for mod ([\\w-]+) failed"),
-            Pattern.compile("(?:Exception|Error|failed|FAILED)[^\\n]* from mod ([\\w-]+)"),
+            Pattern.compile("(?m)^(?>[^\\n]*?(?:Exception|Error|failed|FAILED))[^\\n]* from mod ([\\w-]+)"),
             Pattern.compile("due to errors, provided by '([\\w-]+)'"),
-            Pattern.compile("Failure message: [^\\n]*\\(([\\w-]+)\\) (?:has failed|encountered)"),
+            Pattern.compile("(?m)^(?>[^\\n]*?Failure message: )[^\\n]*\\(([\\w-]+)\\) (?:has failed|encountered)"),
             Pattern.compile("Failed to create mod instance\\. ModID: ([\\w-]+)"),
-            Pattern.compile("Caught exception from [^\\n]*\\(([\\w-]+)\\)"),
+            Pattern.compile("(?m)^(?>[^\\n]*?Caught exception from )[^\\n]*\\(([\\w-]+)\\)"),
             Pattern.compile("Mod(?:File| File)?: [^\\n]*\\n\\s*Failure message: [^\\n]*\\n\\s*Mod(?:ID| ID)?: ([\\w-]+)")};
-    private static final Pattern CONFIG = Pattern.compile("(?:Exception|Error|failed|FAILED)[^\\n]*?([\\w./-]+\\.json):");
+    private static final Pattern CONFIG = Pattern.compile("(?m)^(?>[^\\n]*?(?:Exception|Error|failed|FAILED))[^\\n]*?(?<![\\w./-])([\\w./-]+\\.json):");
 
     private final List<ModInfo> mods;
     private final Map<ModInfo, Set<String>> entries = new HashMap<>();
@@ -51,6 +54,8 @@ public final class ModCrash {
     /** report: отчёт о падении, если игра его написала; он точнее журнала. */
     public static Result read(Instance in, String log, String report) throws IOException {
         if (in.loader() == Loader.VANILLA) return new Result(List.of(), Map.of());
+        log = Diagnosis.cut(log);
+        if (report != null) report = Diagnosis.cut(report);
         ModCrash c = new ModCrash(ModInfo.list(in, false));
         c.needs(log);
         String main = report == null ? log : report;
@@ -74,7 +79,7 @@ public final class ModCrash {
     private void needs(String log) {
         Matcher m = Pattern.compile("Mod ID: '([^']+)', Requested by: '([^']+)', Expected range: '([^']*)'").matcher(log);
         while (m.find()) learn(m.group(2), new ModInfo.Need(m.group(1), VersionRule.maven(m.group(3)), false, false));
-        m = Pattern.compile("MissingModsException: Mod (\\S+) \\([^\\n]*?\\) requires \\[(.+)]").matcher(log);
+        m = Pattern.compile("(?m)^(?>[^\\n]*?MissingModsException: )Mod (\\S+) \\([^\\n]*?\\) requires \\[(.+)]").matcher(log);
         while (m.find()) for (String s : m.group(2).split(", (?=[A-Za-z])")) {
             int at = s.indexOf('@');
             learn(m.group(1), new ModInfo.Need(at < 0 ? s : s.substring(0, at), at < 0 ? VersionRule.ANY : VersionRule.maven(s.substring(at + 1)), false, false));

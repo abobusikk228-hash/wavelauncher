@@ -299,7 +299,7 @@ public final class ModInfo {
         List<Section> r = new ArrayList<>();
         Section now = new Section("", new HashMap<>());
         r.add(now);
-        Matcher m = Pattern.compile("(?m)^[ \\t]*(?:\\[\\[?[ \\t]*([^\\]\\r\\n]+?)[ \\t]*\\]\\]?|([\\w.-]+)[ \\t]*=[ \\t]*(?:'''([\\s\\S]*?)'''|\"\"\"([\\s\\S]*?)\"\"\"|\"((?:\\\\.|[^\"\\\\\\n])*)\"|'([^'\\n]*)'|([^\\s#]+)))").matcher(text);
+        Matcher m = Pattern.compile("(?m)^[ \\t]*(?:\\[\\[?([^\\]\\r\\n]+)\\]\\]?|([\\w.-]+)[ \\t]*=[ \\t]*(?:'''([\\s\\S]*?)'''|\"\"\"([\\s\\S]*?)\"\"\"|\"((?:[^\"\\\\\\n]++|\\\\.)*+)\"|'([^'\\n]*)'|([^\\s#]+)))").matcher(text);
         while (m.find()) {
             if (m.group(1) != null) {
                 r.add(now = new Section(m.group(1).replaceAll("[\"'\\s]", ""), new HashMap<>()));
