@@ -555,6 +555,7 @@ public final class MainWindow {
     }
 
     private void changed(Instance in) {
+        Holiday.still(sessions.values().stream().anyMatch(Session::running));
         if (page instanceof InstancePage p && p.instance == in) p.sync();
     }
 

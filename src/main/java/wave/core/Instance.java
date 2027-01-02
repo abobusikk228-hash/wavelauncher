@@ -152,6 +152,19 @@ public final class Instance {
         }
     }
 
+    /** Эта же сборка, какой она была бы с другим загрузчиком: примерить на неё моды. Сохранять её нельзя. */
+    Instance with(Loader l, String version) {
+        Instance i = new Instance();
+        i.name = name;
+        i.mc = mc;
+        i.loader = l.id;
+        i.loaderVersion = version;
+        i.memory = memory;
+        i.java = java;
+        i.dir = dir;
+        return i;
+    }
+
     /** Убирает сборку в корзину, а где корзины нет, удаляет. */
     public void delete() throws IOException {
         if (!trash(dir)) FileUtil.deleteTree(dir);

@@ -39,6 +39,10 @@ public final class Settings {
     public boolean playerSkins = true;
     /** Где искать их сначала: ник бывает занят разными людьми. */
     public String skinsFirst = PlayerSkins.Source.ELY.name();
+    /** Просить Windows запускать игру на мощной видеокарте. Это запись в реестре, поэтому включает её только сам человек. */
+    public boolean strongCard;
+    /** Для каких программ Java лаунчер уже попросил, чтобы потом убрать ровно эти записи. */
+    public Set<String> strongJavas = new TreeSet<>();
     /** Проверять моды, ресурспаки и шейдеры на вирусы. */
     public boolean guard = true;
     /** SHA-1 файлов, которые проверке не понравились, а человек их оставил. */
@@ -60,6 +64,7 @@ public final class Settings {
                 System.err.println(FILE + ": " + e.getMessage());
             }
             if (current.trusted == null) current.trusted = new TreeSet<>();
+            if (current.strongJavas == null) current.strongJavas = new TreeSet<>();
             if (current.memory <= 0) current.memory = Memory.recommended();
         }
         return current;
@@ -71,6 +76,12 @@ public final class Settings {
         } catch (IOException e) {
             System.err.println(t("Не сохранились настройки: {0}", e.getMessage()));
         }
+    }
+
+    public void strongCard(boolean on) {
+        strongCard = on;
+        save();
+        if (!on) Cards.forget();
     }
 
     /** Пора ли украшать лаунчер: сам он это делает с 1 декабря по 14 января. */

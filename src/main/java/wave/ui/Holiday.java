@@ -33,13 +33,26 @@ final class Holiday {
 
     // ---------- Движение ----------
 
+    /** Идёт игра: снег, огоньки и волны замирают, чтобы не отнимать у неё процессор. */
+    private static boolean still;
+
+    static void still(boolean on) {
+        if (still == on) return;
+        still = on;
+        if (on) timer.stop();
+        else if (!watching.isEmpty()) go();
+    }
+
     /** Перерисовывает компонент, пока он показан и праздник идёт. Вызывать из addNotify. */
     static void watch(JComponent c) {
         watching.add(c);
-        if (winter() && Settings.get().snow && !timer.isRunning()) {
-            last = System.nanoTime();
-            timer.start();
-        }
+        go();
+    }
+
+    private static void go() {
+        if (still || !winter() || !Settings.get().snow || timer.isRunning()) return;
+        last = System.nanoTime();
+        timer.start();
     }
 
     static void leave(JComponent c) {

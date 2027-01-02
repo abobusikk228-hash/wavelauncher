@@ -14,6 +14,8 @@ public final class Cli {
               --launch <название> [--nick <ник>] [--world <папка мира>] [--server <адрес>]
               --check <название>                  проверить, уживаются ли моды
               --fix <название>                    подобрать моды, которые уживаются
+              --boost <название> [--max]          ускорить игру; с --max картинка проще, а кадров больше
+              --unboost <название>                вернуть всё, как было до ускорения
               --scan <название>                   проверить файлы сборки на вирусы
               --share <порт>                      дать другу адрес мира, открытого для сети на этом порту
               --update                            обновить сам лаунчер
@@ -94,6 +96,28 @@ public final class Cli {
                 ModFixer.Plan plan = ModFixer.plan(in, bad, Map.of(), job);
                 ModFixer.apply(in, plan, job);
                 plan.changes().forEach(c -> System.out.println("  " + c.text()));
+            }
+            case "--boost" -> {
+                if (a.size() < 2) return help(2);
+                Instance in = find(a.get(1));
+                if (in == null) return 1;
+                Job job = new Job();
+                watch(job);
+                Boost.Plan p = Boost.plan(in, job);
+                if (p.trouble() != null) System.err.println(t("Моды ускорения сейчас не поставить. {0}", p.trouble()));
+                Boost.Result r = Boost.apply(in, p, EnumSet.complementOf(EnumSet.of(Boost.Step.SHADERS)), a.contains("--max") ? Boost.Look.HARD : Boost.Look.SOFT, job);
+                System.out.println(in.versionTitle());
+                if (!r.added().isEmpty()) System.out.println(t("Поставлены моды: {0}", String.join(", ", r.added())));
+                if (p.card()) System.out.println(t("Windows попросят запускать игру на мощной видеокарте"));
+                if (!r.left().isEmpty()) System.out.println(t("Не ужились с остальными: {0}", String.join(", ", r.left())));
+                System.out.println(Boost.canUndo(in) ? t("Игра ускорена. Вернуть как было: --unboost \"{0}\"", in.name) : t("Ускорять здесь уже нечего"));
+            }
+            case "--unboost" -> {
+                if (a.size() < 2) return help(2);
+                Instance in = find(a.get(1));
+                if (in == null) return 1;
+                if (Boost.canUndo(in)) Boost.undo(in);
+                System.out.println(t("Всё как было до ускорения"));
             }
             case "--scan" -> {
                 if (a.size() < 2) return help(2);

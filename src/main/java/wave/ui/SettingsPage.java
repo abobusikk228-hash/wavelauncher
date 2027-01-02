@@ -45,6 +45,10 @@ final class SettingsPage extends Ui.Page {
             s.whilePlaying = on ? "hide" : "stay";
             s.save();
         }), "");
+        if (Os.CURRENT == Os.WINDOWS) Fields.row(game, t("Видеокарта"), t("В ноутбуках их часто две, и Windows берёт для игры слабую. Это запись в настройках Windows, выключатель её убирает"), Fields.onOff(s.strongCard, t("Просить Windows о мощной"), on -> Ui.bg(() -> {
+            s.strongCard(on);
+            return null;
+        }, x -> { }, Throwable::printStackTrace)), "");
         c.add(game);
 
         JPanel look = Fields.section(t("Вид"));
@@ -72,7 +76,7 @@ final class SettingsPage extends Ui.Page {
         });
         scene.option("forest", t("Зимний лес")).option("waves", t("Волны")).set(Backdrop.on() ? "forest" : "waves", false);
         Fields.row(look, t("Фон"), null, scene, "growx 0");
-        if (!Backdrop.on()) Fields.row(look, t("Волны"), null, Fields.onOff(s.waves, t("Двигаются во время загрузки и игры"), on -> {
+        if (!Backdrop.on()) Fields.row(look, t("Волны"), null, Fields.onOff(s.waves, t("Двигаются во время загрузки"), on -> {
             s.waves = on;
             s.save();
         }), "");

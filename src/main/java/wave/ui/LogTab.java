@@ -139,6 +139,8 @@ final class LogTab extends JPanel {
 
     private void pull() {
         if (source == null) return;
+        // Смотрят не на лаунчер, а в игру: ей процессор нужнее
+        timer.setDelay(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow() == null ? 1000 : 150);
         List<GameProcess.Line> fresh = new ArrayList<>();
         at = source.since(at, fresh);
         append(fresh);

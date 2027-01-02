@@ -28,6 +28,7 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - every version of the game: releases, snapshots, beta and alpha;
 - Fabric, Quilt, NeoForge and Forge (Forge from Minecraft 1.6);
 - mods, resource packs, shaders and modpacks from Modrinth, with dependencies and updates;
+- speeding up the game with one button: mods that draw the same world faster and lighter settings, all of it can be undone;
 - a virus check: mods, resource packs and shaders are looked through before they are installed and before the game starts;
 - a mod check before the game starts: if mods conflict, the launcher finds versions that work together;
 - `.mrpack` modpacks: open and export;
@@ -44,6 +45,25 @@ Each release comes with `SHA256SUMS.txt`. To check a download on Windows, run `G
 - the game log with explanations of common crashes.
 
 ![Skin editor](docs/skin-editor.jpg)
+
+## Speeding up the game
+
+The **Speed up** button on the page of an instance shows what takes frames away from the game. You switch on what you agree to, and the launcher does it:
+
+![Speed up the game](docs/boost.jpg)
+
+- **Speed mods** from Modrinth: Sodium or Embeddium, Lithium, FerriteCore, EntityCulling and others, whatever exists for your version. The world looks the same. They get on with your own mods: if one does not, the launcher takes another version of it or leaves it out. A game without mods gets Fabric, or Forge for old versions.
+- **Shaders off**, if they are on: they take more frames than everything else.
+- **A simpler picture**: render distance, clouds, particles and shadows. Two levels, and the window says what exactly will change.
+- **No frame limit**: the game stops holding itself at 60 or 120 frames.
+- **Memory**, if the game has too little or took almost all of it.
+- **The strong graphics card**, on Windows computers with two of them: Windows often runs Minecraft on the weak one.
+
+**Put it back** returns everything as it was: mods, settings, shaders, memory. What you changed yourself after that stays.
+
+To see the frames per second, press **F3** in the game. How many you gain depends on the computer. If it has an old built-in graphics card, the picture settings help the most.
+
+While the game runs, the launcher itself stops its snow and other animations and hardly uses the processor.
 
 ## Virus check
 
@@ -160,7 +180,7 @@ On Windows the login keys are encrypted by Windows itself, so a stolen file is u
 
 ## What changes on your computer, and how to uninstall
 
-Wavelauncher has no installer. It does not write to the registry, does not start with the system and does not change system settings. Everything it downloads or creates is in one folder:
+Wavelauncher has no installer. It does not start with the system. Everything it downloads or creates is in one folder:
 
 | System | Folder |
 | --- | --- |
@@ -172,7 +192,9 @@ On Windows the folder is `C:\ProgramData\Wavelauncher-…` if the user name has 
 
 If there is a folder named `wavelauncher-data` next to the program, it is used instead.
 
-To uninstall, delete the program file and this folder. **The folder also holds your worlds**, so copy the ones you want to keep from `instances` first.
+One thing is kept outside this folder, and only if you turn it on: the request to run the game on the strong graphics card. Windows keeps such requests in the registry, in `HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences`, and shows them in **Settings → System → Display → Graphics**. The **Graphics card** switch in the launcher settings removes it.
+
+To uninstall, turn that switch off if you used it, then delete the program file and this folder. **The folder also holds your worlds**, so copy the ones you want to keep from `instances` first.
 
 ## Building from source
 

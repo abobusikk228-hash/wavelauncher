@@ -51,6 +51,7 @@ final class InstancePage extends JPanel {
         head.add(icon, "spany 5, aligny center");
         head.add(name, "wmin 0");
         JPanel tools = Ui.panel("insets 0, gap 6", "", "");
+        tools.add(Ui.button(t("Ускорить"), "bolt", () -> boost(win, instance)));
         tools.add(Ui.button(t("Позвать друга"), "friends", () -> new InviteDialog(win, instance).setVisible(true)));
         tools.add(Ui.button("", "folder", () -> Ui.open(instance.game())).tip(t("Открыть папку сборки")));
         Ui.Btn more = Ui.button("", "more", null).tip(t("Ещё"));
@@ -163,6 +164,8 @@ final class InstancePage extends JPanel {
         play.show(s.job != null ? PlayButton.State.CANCEL : s.running() ? PlayButton.State.STOP : PlayButton.State.PLAY, art.accent);
         tick();
         boolean busy = s.job != null || s.running() || s.tunnel != null;
+        // Во время игры меняется только время, да и то раз в минуту
+        timer.setDelay(s.job != null ? 120 : 1000);
         if (busy && !timer.isRunning()) timer.start();
         else if (!busy) timer.stop();
         if (current == Tab.LOG && body.getComponentCount() > 0 && body.getComponent(0) instanceof LogTab l) l.sync();
@@ -189,7 +192,6 @@ final class InstancePage extends JPanel {
             moving = true;
         } else if (s.running()) {
             text = t("Игра идёт {0}", Ui.played((System.currentTimeMillis() - s.game.started) / 1000));
-            moving = true;
         } else if (s.problem != null) {
             text = s.game != null ? t("Игра упала, причина в журнале") : s.problem.lines().findFirst().orElse("");
             c = Theme.danger;
@@ -230,6 +232,10 @@ final class InstancePage extends JPanel {
         JMenuItem i = new JMenuItem(text, Theme.icon(icon, 16, Theme.text));
         i.addActionListener(e -> a.run());
         m.add(i);
+    }
+
+    private static void boost(MainWindow win, Instance in) {
+        if (!busy(win, in)) new BoostDialog(win, in).setVisible(true);
     }
 
     static void copy(MainWindow win, Instance in) {

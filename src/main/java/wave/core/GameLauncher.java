@@ -43,6 +43,7 @@ public final class GameLauncher {
         List<String> cmd = prepare(in, who, target, job, deep);
         Worlds.before(in, target.world, job);
         job.stage(t("Запускаю игру"));
+        Cards.prefer(Path.of(cmd.get(0)));
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(in.game().toFile()).redirectErrorStream(true);
         // Настройки Java, под которой работает сам лаунчер, игре не нужны
         pb.environment().remove("_JAVA_OPTIONS");

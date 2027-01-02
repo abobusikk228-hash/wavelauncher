@@ -28,6 +28,13 @@ public final class Modrinth {
     /** Файл в сборке, известный Modrinth. */
     public record Known(Path file, Release release) {}
 
+    /** Мод не поставить: того, без чего он не работает, для этой версии игры нет. */
+    static final class Missing extends IOException {
+        Missing(String text) {
+            super(text);
+        }
+    }
+
     private static final Map<String, String> HASHES = new ConcurrentHashMap<>();
 
     private Modrinth() {}
@@ -139,31 +146,36 @@ public final class Modrinth {
     /** Ставит проект и всё, что ему обязательно нужно. Возвращает имена скачанных файлов. */
     public static List<String> install(Instance in, Content.Kind kind, String project, Set<String> have, Job job) throws IOException {
         job.stage(t("Ищу подходящую версию"));
-        Map<String, Release> plan = new LinkedHashMap<>();
-        Deque<String> queue = new ArrayDeque<>(List.of(project));
-        while (!queue.isEmpty()) {
-            job.check();
-            String id = queue.poll();
-            if (plan.containsKey(id) || !id.equals(project) && have.contains(id)) continue;
-            Release r = best(in, kind, id);
-            // Мод для Quilt часто просит Fabric API, а в сборке уже может стоять его замена
-            if (r == null) {
-                if (id.equals(project)) throw new IOException(t("Нет файла для Minecraft {0}{1}", in.mc, kind == Content.Kind.MODS ? t(" и {0}", in.loader().title) : ""));
-                throw new IOException(t("Нужный этому моду мод {0} не выпущен для Minecraft {1}", title(id), in.mc));
-            }
-            plan.put(id, r);
-            for (Dependency d : r.dependencies) {
-                if (!"required".equals(d.type)) continue;
-                String need = d.project;
-                if (need == null && d.version != null) need = Json.str(Net.json(API + "/version/" + enc(d.version)).getAsJsonObject(), "project_id");
-                if (need != null) queue.add(need);
-            }
-        }
-        job.stage(t("Скачиваю {0}", plan.size() == 1 ? plan.get(project).fileName : t("файлов: {0}", plan.size())));
+        Release first = best(in, kind, project);
+        if (first == null) throw new IOException(t("Нет файла для Minecraft {0}{1}", in.mc, kind == Content.Kind.MODS ? t(" и {0}", in.loader().title) : ""));
+        Map<String, Release> plan = needed(in, kind, first, have, new HashMap<>(), job);
+        job.stage(t("Скачиваю {0}", plan.size() == 1 ? first.fileName : t("файлов: {0}", plan.size())));
         List<Net.File> files = new ArrayList<>();
         for (Release r : plan.values()) files.add(file(in, kind, r));
         Guard.fetch(in, files, job);
         return plan.values().stream().map(Release::fileName).toList();
+    }
+
+    /** Выпуск и всё, что ему обязательно нужно, по номерам проектов; сам он первый. have: что в сборке уже есть. known запоминает ответы между вызовами. */
+    static Map<String, Release> needed(Instance in, Content.Kind kind, Release first, Set<String> have, Map<String, Release> known, Job job) throws IOException {
+        Map<String, Release> plan = new LinkedHashMap<>();
+        plan.put(first.project, first);
+        Deque<Release> queue = new ArrayDeque<>(List.of(first));
+        while (!queue.isEmpty()) for (Dependency d : queue.poll().dependencies) {
+            if (!"required".equals(d.type)) continue;
+            job.check();
+            String need = d.project;
+            if (need == null && d.version != null) need = Json.str(Net.json(API + "/version/" + enc(d.version)).getAsJsonObject(), "project_id");
+            if (need == null || plan.containsKey(need) || have.contains(need)) continue;
+            Release r = known.get(need);
+            if (r == null) r = best(in, kind, need);
+            // Мод для Quilt часто просит Fabric API, а в сборке уже может стоять его замена
+            if (r == null) throw new Missing(t("Нужный этому моду мод {0} не выпущен для Minecraft {1}", title(need), in.mc));
+            known.put(need, r);
+            plan.put(need, r);
+            queue.add(r);
+        }
+        return plan;
     }
 
     static Net.File file(Instance in, Content.Kind kind, Release r) throws IOException {

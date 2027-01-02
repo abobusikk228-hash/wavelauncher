@@ -12,61 +12,26 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.*;
 
+import static wave.core.FakeModrinth.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Проверка модов и подбор версий: моды собираются на ходу, Modrinth заменяет местный сервер. */
 class ModsTest {
-    private static final FakeServer SERVER;
-
-    static {
-        try {
-            SERVER = new FakeServer();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        System.setProperty("wave.modrinth", SERVER.url);
-    }
-
-    /** Всё, что «лежит на Modrinth»: по проекту и по хешу файла. */
-    private final Map<String, List<String>> pages = new LinkedHashMap<>();
-    private final Map<String, String> hashes = new LinkedHashMap<>();
+    private static final FakeModrinth SITE = new FakeModrinth();
     private Instance in;
-    private int made;
 
     @AfterAll
     static void stop() {
-        SERVER.close();
+        SITE.close();
     }
 
     @BeforeEach
-    void clean() throws IOException {
-        SERVER.reply("/version_files", "200|{}");
+    void clean() {
+        SITE.clear();
     }
 
     private void instance(Loader loader, String mc, String version) throws IOException {
         in = Instance.create("Проверка " + System.nanoTime(), mc, loader, version, "grass");
-    }
-
-    private static byte[] jar(Map<String, byte[]> files) throws IOException {
-        var out = new ByteArrayOutputStream();
-        try (var z = new ZipOutputStream(out)) {
-            for (var e : files.entrySet()) {
-                z.putNextEntry(new ZipEntry(e.getKey()));
-                z.write(e.getValue());
-            }
-        }
-        return out.toByteArray();
-    }
-
-    /** relations: например, "depends":{"sodium":"0.6.x"}. */
-    private static byte[] fabric(String id, String version, String relations) throws IOException {
-        String json = "{\"schemaVersion\":1,\"id\":\"" + id + "\",\"version\":\"" + version + "\",\"name\":\"" + Character.toUpperCase(id.charAt(0)) + id.substring(1) + "\"" + (relations.isEmpty() ? "" : "," + relations) + "}";
-        return jar(Map.of("fabric.mod.json", json.getBytes(StandardCharsets.UTF_8), "demo/" + id + "/Main.class", new byte[]{1}));
-    }
-
-    private static byte[] forge(String id, String version, String dependencies) throws IOException {
-        String toml = "modLoader=\"javafml\"\nloaderVersion=\"[47,)\"\nlicense=\"MIT\"\n[[mods]]\nmodId=\"" + id + "\"\nversion=\"" + version + "\"\ndisplayName=\"" + id + "\"\n" + dependencies;
-        return jar(Map.of("META-INF/mods.toml", toml.getBytes(StandardCharsets.UTF_8)));
     }
 
     private Path put(String name, byte[] body) throws IOException {
@@ -79,28 +44,8 @@ class ModsTest {
         }
     }
 
-    /** Выкладывает файл на поддельный Modrinth; новые версии нужно выкладывать раньше старых, как в настоящем ответе. */
-    private void publish(String slug, String version, byte[] body, String mc, String loader, boolean spoiled) throws IOException {
-        String file = slug + "-" + version + ".jar", sha = java.util.HexFormat.of().formatHex(sha1(body)), id = "P" + slug;
-        String v = "{\"id\":\"v" + ++made + "\",\"project_id\":\"" + id + "\",\"version_number\":\"" + version + "\",\"version_type\":\"release\",\"date_published\":\"2026-01-01T00:00:00Z\",\"dependencies\":[],"
-                + "\"game_versions\":[\"" + mc + "\"],\"loaders\":[\"" + loader + "\"],\"files\":[{\"primary\":true,\"filename\":\"" + file + "\",\"url\":\"" + SERVER.url + "/files/" + file + "\",\"size\":" + body.length + ",\"hashes\":{\"sha1\":\"" + sha + "\"}}]}";
-        SERVER.file("/files/" + file, spoiled ? new byte[body.length] : body);
-        hashes.put(sha, v);
-        SERVER.reply("/version_files", "200|{" + hashes.entrySet().stream().map(e -> "\"" + e.getKey() + "\":" + e.getValue()).collect(Collectors.joining(",")) + "}");
-        List<String> page = pages.computeIfAbsent(id, k -> new ArrayList<>());
-        if (mc.equals(in.mc) && loader.equals(in.loader)) page.add(v);
-        for (String name : List.of(slug, id)) {
-            SERVER.reply("/project/" + name, "200|{\"id\":\"" + id + "\",\"title\":\"" + slug + "\",\"project_type\":\"mod\"}");
-            SERVER.reply("/project/" + name + "/version", "200|[" + String.join(",", page) + "]");
-        }
-    }
-
-    private static byte[] sha1(byte[] b) {
-        try {
-            return java.security.MessageDigest.getInstance("SHA-1").digest(b);
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new AssertionError(e);
-        }
+    private void publish(String slug, String version, byte[] body, String mc, String loader, boolean spoiled) {
+        SITE.publish(slug, version, body, mc, loader, spoiled, in);
     }
 
     private ModFixer.Plan fix(ModCrash.Result r) throws IOException {
